@@ -3,6 +3,7 @@ import Editor from "@monaco-editor/react";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { MonacoBinding } from "y-monaco";
+import { forkFromShared, mergeIntoShared } from "../lib/soloModeSync";
 import "./collaborative-cursor.css";
 
 const CollaborativeEditor = ({
@@ -145,19 +146,20 @@ const CollaborativeEditor = ({
         isSyncedRef.current = true;
 
         const sharedContent = yText.toString();
-        const initialContent = sharedContent || value || "";
 
         if (!sharedContent && value) {
           ydoc.transact(() => {
             yText.insert(0, value);
           }, "init");
-          lastValueRef.current = value;
         }
 
-        if (localText.length === 0 && initialContent) {
-          localText.insert(0, initialContent);
-          lastValueRef.current = initialContent;
-        }
+        // Fork the local (Solo mode) document from the shared document's
+        // CURRENT CRDT state — not a text snapshot — so a later merge
+        // back into the shared doc (see soloModeSync.js) is a genuine
+        // CRDT merge that can't clobber a concurrent edit, instead of a
+        // blind full-document overwrite.
+        forkFromShared(localDoc, ydoc, "fork-init");
+        lastValueRef.current = yText.toString();
       });
 
       // Function to setup one-way sync from local to shared
@@ -166,21 +168,10 @@ const CollaborativeEditor = ({
         const observer = (event, transaction) => {
           // Only sync if we're in solo mode and this is a local change
           if (isSoloModeRef.current && transaction.local) {
-            // Get the current local content
-            const localContent = localText.toString();
-            const sharedContent = yText.toString();
-            
-            // Only update if content is different
-            if (localContent !== sharedContent) {
-              // Push local changes to shared document
-              ydoc.transact(() => {
-                yText.delete(0, yText.length);
-                yText.insert(0, localContent);
-              }, 'solo-sync');
-            }
+            mergeIntoShared(ydoc, localDoc, "solo-sync");
           }
         };
-        
+
         localText.observe(observer);
         syncObserverRef.current = observer;
       }
@@ -255,13 +246,13 @@ const CollaborativeEditor = ({
         bindingRef.current = null;
       }
       
-      // Copy current shared content to local doc
-      const currentContent = yText.toString();
-      localDoc.transact(() => {
-        localText.delete(0, localText.length);
-        localText.insert(0, currentContent);
-      });
-      
+      // Fork the local doc from the shared doc's CURRENT CRDT state (not
+      // a text snapshot) — safe to call every time Solo mode is
+      // (re-)entered, since Yjs's idempotent apply means this just
+      // catches localDoc up to the latest shared content without
+      // duplicating anything already present.
+      forkFromShared(localDoc, ydoc, "fork-from-shared");
+
       // Create local binding
       const localBinding = new MonacoBinding(
         localText,
@@ -270,20 +261,12 @@ const CollaborativeEditor = ({
         null
       );
       localBindingRef.current = localBinding;
-      
+
       // Setup one-way sync: local -> shared
       if (!syncObserverRef.current) {
         const observer = (event, transaction) => {
           if (isSoloModeRef.current && transaction.local) {
-            const localContent = localText.toString();
-            const sharedContent = yText.toString();
-            
-            if (localContent !== sharedContent) {
-              ydoc.transact(() => {
-                yText.delete(0, yText.length);
-                yText.insert(0, localContent);
-              }, 'solo-sync');
-            }
+            mergeIntoShared(ydoc, localDoc, "solo-sync");
           }
         };
         localText.observe(observer);
@@ -295,21 +278,20 @@ const CollaborativeEditor = ({
       // SWITCHING TO LIVE MODE
       // ============================================
       console.log("🟢 Switching to Live mode");
-      
-      // Get local content before switching
-      const localContent = localText.toString();
-      
+
       // Destroy local binding
       if (localBindingRef.current) {
         localBindingRef.current.destroy();
         localBindingRef.current = null;
       }
-      
-      // Push final local content to shared document
-      ydoc.transact(() => {
-        yText.delete(0, yText.length);
-        yText.insert(0, localContent);
-      }, 'mode-switch');
+
+      // Merge the local doc's final state into the shared document via a
+      // genuine CRDT merge, not a full overwrite — any edit another live
+      // participant made elsewhere in the document while this user was
+      // in Solo mode survives (see soloModeSync.js's doc comments for
+      // why a naive overwrite, or even a naive text diff, can't
+      // guarantee that but a real CRDT-state merge can).
+      mergeIntoShared(ydoc, localDoc, "mode-switch");
       
       // Create shared binding
       const binding = new MonacoBinding(
