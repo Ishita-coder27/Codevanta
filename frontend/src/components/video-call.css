@@ -1,0 +1,57 @@
+/* Stream's call and chat parts in our own colours, light and dark */
+.session-call {
+  --str-video__background-color0: var(--s-bg);
+  --str-video__background-color1: var(--s-surface);
+  --str-video__background-color2: var(--s-raised);
+  --str-video__background-color4: var(--s-bg);
+  --str-video__background-color5: var(--s-raised);
+  --str-video__base-color5: var(--s-surface);
+  --str-video__base-color6: var(--s-raised);
+  --str-video__base-color7: var(--s-surface);
+  --str-video__text-color1: var(--s-text);
+  --str-video__text-color2: var(--s-muted);
+  --str-video__primary-color: var(--s-accent);
+  --str-video__brand-color1: var(--s-accent);
+  --str-video__button-default-base: var(--s-raised);
+  --str-video__button-default-hover: var(--s-line);
+  --str-video__button-default-active: var(--s-raised);
+  --str-video__button-primary-base: var(--s-raised);
+  --str-video__button-primary-hover: var(--s-line);
+  --str-video__button-primary-active: var(--s-accent);
+  --str-video__button-secondary-base: var(--s-raised);
+  --str-video__icon-default: var(--s-text);
+  font-family: var(--s-body);
+}
+.session-call .str-video__call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+}
+/* These sit on top of the video, which can be any colour, so they are always white on black */
+.session-call .str-video__participant-details {
+  --str-video__text-color1: #fff;
+  color: #fff;
+  background: rgb(0 0 0 / 0.65);
+  border-radius: var(--s-radius);
+  font-size: 13px;
+}
+
+.session-chat .str-chat {
+  --str-chat__font-family: var(--s-body);
+  --str-chat__primary-color: var(--s-accent);
+  --str-chat__active-primary-color: var(--s-accent-deep);
+  --str-chat__on-primary-color: var(--s-on-accent);
+  --str-chat__primary-surface-color: color-mix(in srgb, var(--s-accent) 22%, var(--s-surface));
+  --str-chat__primary-surface-color-low-emphasis: var(--s-raised);
+  --str-chat__background-color: var(--s-surface);
+  --str-chat__secondary-background-color: var(--s-surface);
+  --str-chat__surface-color: var(--s-line);
+  --str-chat__secondary-surface-color: var(--s-raised);
+  --str-chat__tertiary-surface-color: var(--s-raised);
+  --str-chat__text-color: var(--s-text);
+  --str-chat__text-low-emphasis-color: var(--s-muted);
+  --str-chat__disabled-color: var(--s-muted);
+  height: 100%;
+}

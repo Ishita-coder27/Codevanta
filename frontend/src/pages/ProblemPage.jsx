@@ -6,8 +6,6 @@ import toast from "react-hot-toast";
 import {
   Loader2,
   ArrowLeft,
-  Check,
-  X,
   Clock,
   User,
   ChevronDown,
@@ -20,8 +18,10 @@ import Editor from "@monaco-editor/react";
 import { UserButton } from "@clerk/clerk-react";
 import SubmissionsPanel from "../components/SubmissionsPanel";
 import RunButtons from "../components/RunButtons";
+import RunResult from "../components/RunResult";
 import Coach from "../components/Coach";
 import { useSuiteTheme } from "../hooks/useSuiteTheme";
+import { addEditorThemes, editorTheme } from "../lib/editorTheme";
 import { useCodeRunner } from "../hooks/useCodeRunner";
 
 function ProblemPage() {
@@ -89,25 +89,9 @@ function ProblemPage() {
 
   const { output, setOutput, running, execute } = useCodeRunner(slug, { onSubmitted: fetchSubmissions });
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Accepted":
-        return "text-good bg-good-soft border-good";
-      case "Wrong Answer":
-        return "text-bad bg-bad-soft border-bad";
-      case "Time Limit Exceeded":
-        return "text-warn bg-warn-soft border-warn";
-      case "Runtime Error":
-      case "Compilation Error":
-        return "text-accent-ink bg-accent-soft border-accent";
-      default:
-        return "text-dim bg-page border-line";
-    }
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-page flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="size-8 animate-spin text-accent-ink" />
       </div>
     );
@@ -115,7 +99,7 @@ function ProblemPage() {
 
   if (!problem) {
     return (
-      <div className="min-h-screen bg-page flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-fg mb-2">Problem not found</h2>
           <button
@@ -339,7 +323,8 @@ function ProblemPage() {
                     language={LANGUAGE_CONFIG[selectedLanguage]?.monacoLang}
                     value={code}
                     onChange={(value) => setCode(value || "")}
-                    theme={theme === "dark" ? "vs-dark" : "light"}
+                    theme={editorTheme(theme)}
+                    beforeMount={addEditorThemes}
                     options={{
                       minimap: { enabled: false },
                       fontSize: 14,
@@ -360,116 +345,7 @@ function ProblemPage() {
                     <div className="mb-4">
                       <Coach key={slug} slug={slug} language={selectedLanguage} code={code} accepted={output?.status === "Accepted" && output.totalCount === problem.testCount} />
                     </div>
-                    {!output && (
-                      <p className="text-sm text-dim">
-                        {running ? "Running your code..." : "Press Run to try the example tests, or Submit to check every test."}
-                      </p>
-                    )}
-                    {output && (
-                      <div className="space-y-3">
-                        {/* Status */}
-                        <div
-                          className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg border font-semibold ${getStatusColor(
-                            output.status
-                          )}`}
-                        >
-                          {output.status === "Accepted" ? (
-                            <Check className="size-5" />
-                          ) : (
-                            <X className="size-5" />
-                          )}
-                          {output.status}
-                        </div>
-
-                        {/* Test Cases Summary */}
-                        {output.passedCount !== undefined && (
-                          <div className="text-sm">
-                            <span className="font-medium text-fg">Test Cases:</span>{" "}
-                            <span className="text-fg">
-                              {output.passedCount} / {output.totalCount} passed
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Compilation Error or Runtime Error */}
-                        {output.errorMessage && (
-                          <div className="p-3 bg-bad-soft border border-bad rounded-lg">
-                            <div className="text-xs font-semibold text-bad mb-1">Error:</div>
-                            <pre className="text-xs text-bad whitespace-pre-wrap font-mono">
-                              {output.errorMessage}
-                            </pre>
-                          </div>
-                        )}
-
-                        {/* Individual Test Case Results */}
-                        {output.testCaseResults && output.testCaseResults.length > 0 && (
-                          <div className="space-y-2">
-                            <div className="text-sm font-semibold text-fg mb-2">
-                              Test Case Results:
-                            </div>
-                            {output.testCaseResults.map((testResult, index) => (
-                              <div
-                                key={index}
-                                className={`p-3 rounded-lg border ${
-                                  testResult.passed
-                                    ? "bg-good-soft border-good"
-                                    : "bg-bad-soft border-bad"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 mb-2">
-                                  {testResult.passed ? (
-                                    <Check className="size-4 text-good" />
-                                  ) : (
-                                    <X className="size-4 text-bad" />
-                                  )}
-                                  <span className="text-xs font-semibold text-fg">
-                                    Test Case #{index + 1}
-                                  </span>
-                                </div>
-                                
-                                {/* Input */}
-                                <div className="mb-2">
-                                  <div className="text-xs font-semibold text-fg mb-1">
-                                    Input:
-                                  </div>
-                                  <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
-                                    {typeof testResult.input === 'object' 
-                                      ? JSON.stringify(testResult.input, null, 2) 
-                                      : testResult.input}
-                                  </pre>
-                                </div>
-
-                                {/* Expected Output */}
-                                <div className="mb-2">
-                                  <div className="text-xs font-semibold text-fg mb-1">
-                                    Expected:
-                                  </div>
-                                  <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
-                                    {typeof testResult.expected === 'object' 
-                                      ? JSON.stringify(testResult.expected, null, 2) 
-                                      : testResult.expected}
-                                  </pre>
-                                </div>
-
-                                {/* Actual Output (if failed) */}
-                                {!testResult.passed && testResult.actual != null && (
-                                  <div>
-                                    <div className="text-xs font-semibold text-fg mb-1">
-                                      Your Output:
-                                    </div>
-                                    <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
-                                      {typeof testResult.actual === 'object' 
-                                        ? JSON.stringify(testResult.actual, null, 2) 
-                                        : testResult.actual}
-                                    </pre>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    <RunResult output={output} running={running} testCount={running === "submit" ? problem.testCount : problem.testCases?.length} />
                   </div>
                 </Panel>
               </PanelGroup>

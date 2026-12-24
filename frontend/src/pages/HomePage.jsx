@@ -1,3 +1,4 @@
+import Headline from "../suite/Headline";
 import { useState } from "react";
 import { Link } from "react-router";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
@@ -39,7 +40,7 @@ function Puzzle() {
   return (
     <div className="puzzle">
       <div className="puzzle-top">
-        <ace-buddy mood={running ? "think" : passed ? "happy" : failed ? "sad" : "idle"} style={{ "--size": "92px" }} aria-hidden="true" />
+        <suite-signal mood={running ? "think" : passed ? "happy" : failed ? "sad" : "idle"} style={{ "--size": "64px" }} aria-hidden="true" />
         <p aria-live="polite">{running ? "Running the tests..." : passed ? "You got it! Three out of three." : failed ? "Not quite. Look at what came out." : "Make this turn a word around."}</p>
       </div>
       <pre><code>{`function reverse(word) {
@@ -84,7 +85,7 @@ export default function HomePage() {
 
       <section className="cv-hero">
         <div>
-          <h1 className="s-display">Get good by solving, not by scrolling</h1>
+          <h1 className="s-display"><Headline>Get good by solving, not by scrolling</Headline></h1>
           <p>Work through 75 interview problems on your own, or open a session and crack them with a friend.</p>
           <SignedIn><Link to="/sheet" className="s-btn">Open the sheet</Link></SignedIn>
           <SignedOut>

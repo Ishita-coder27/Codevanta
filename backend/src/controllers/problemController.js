@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import { executeWithWrapper, RunnerUnavailable } from "../lib/codeExecutor.js";
 import { askCoach, coachEnabled } from "../lib/coach.js";
 import { recordSolved } from "../lib/acadenceSso.js";
+import { logError } from "../lib/logError.js";
 
 const MAX_PAGE_SIZE = 100;
 
@@ -23,7 +24,7 @@ const sendRunError = (res, error, action) => {
       message: "The code runner isn't answering right now. Your code is fine, please try again in a minute.",
     });
   }
-  console.error(`Error in ${action} code:`, error);
+  logError(`Error in ${action} code:`, error);
   return res.status(500).json({ success: false, message: `Failed to ${action} code` });
 };
 
@@ -64,7 +65,7 @@ export const getProblemsStats = async (req, res) => {
       stats: statsMap,
     });
   } catch (error) {
-    console.error("Error in getProblemsStats:", error);
+    logError("Error in getProblemsStats:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch problem statistics",
@@ -117,7 +118,7 @@ export const getProblems = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error in getProblems:", error);
+    logError("Error in getProblems:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch problems",
@@ -157,7 +158,7 @@ export const getProblemBySlug = async (req, res) => {
       problem: problemData,
     });
   } catch (error) {
-    console.error("Error in getProblemBySlug:", error);
+    logError("Error in getProblemBySlug:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch problem",
@@ -350,7 +351,7 @@ export const getUserSubmissions = async (req, res) => {
       submissions,
     });
   } catch (error) {
-    console.error("Error in getUserSubmissions:", error);
+    logError("Error in getUserSubmissions:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch submissions",
@@ -388,7 +389,7 @@ export const getRecentSubmissions = async (req, res) => {
       submissions,
     });
   } catch (error) {
-    console.error("Error in getRecentSubmissions:", error);
+    logError("Error in getRecentSubmissions:", error);
     res.status(500).json({
       success: false,
       message: "Failed to fetch submissions",

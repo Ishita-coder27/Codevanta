@@ -363,7 +363,7 @@ function SessionPage() {
                   <PanelResizeHandle className="h-1.5 bg-raised hover:bg-accent transition-colors cursor-row-resize" />
 
                   <Panel defaultSize={30} minSize={10}>
-                    <OutputPanel output={output} isRunning={!!running} />
+                    <OutputPanel output={output} running={running} />
                   </Panel>
                 </PanelGroup>
               </Panel>

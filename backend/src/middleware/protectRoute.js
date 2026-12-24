@@ -1,14 +1,15 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import User from "../models/User.js";
 import { upsertStreamUser } from "../lib/stream.js";
+import { logError } from "../lib/logError.js";
 
 // Copies a Clerk user into our database the first time we see them. A new person's
 // first page sends several requests at once, so this must be safe to run in parallel.
-export const createFromClerk = async (clerkId) => {
+export const createFromClerk = async (clerkId, knownName = "") => {
   const clerkUser = await clerkClient.users.getUser(clerkId);
   const email = clerkUser.emailAddresses?.[0]?.emailAddress;
   if (!email) return null;
-  const fullName = `${clerkUser.firstName || ""} ${clerkUser.lastName || ""}`.trim();
+  const fullName = `${clerkUser.firstName || ""} ${clerkUser.lastName || ""}`.trim() || knownName;
 
   let user;
   try {
@@ -42,7 +43,7 @@ export const protectRoute = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    console.error("Error in protectRoute middleware", error);
+    logError("Error in protectRoute middleware", error);
     res.status(500).json({ message: "Internal Server Error" });
   }
 };

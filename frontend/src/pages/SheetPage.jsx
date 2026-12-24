@@ -1,3 +1,4 @@
+import Headline from "../suite/Headline";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Star } from "lucide-react";
@@ -54,9 +55,9 @@ export default function SheetPage() {
   return (
     <DashboardLayout>
       <header className="sheet-head">
-        <ace-buddy mood={solved ? "happy" : "idle"} style={{ "--size": "120px" }} aria-hidden="true" />
+        <suite-signal mood={solved ? "happy" : "idle"} style={{ "--size": "88px" }} aria-hidden="true" />
         <div>
-          <h1 className="s-display">The interview sheet</h1>
+          <h1 className="s-display"><Headline>The interview sheet</Headline></h1>
           {topics && (
             <>
               <p className="s-muted">{cheer(solved, all.length)}</p>
@@ -78,9 +79,9 @@ export default function SheetPage() {
       {!topics && !error && <p className="s-muted">Loading the sheet...</p>}
 
       {topics && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+        <div className="segments" role="group" aria-label="Show">
           {FILTERS.map(({ id, label }) => (
-            <button key={id} className={`sheet-filter${filter === id ? " active" : ""}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
               {label}
             </button>
           ))}
@@ -101,8 +102,8 @@ export default function SheetPage() {
                 <span className="tabular-nums">{done}/{problems.length}</span>
               </summary>
               <ul>
-                {visible.map((p) => (
-                  <li key={p.slug} className={p.solved ? "solved" : ""}>
+                {visible.map((p, i) => (
+                  <li key={p.slug} className={p.solved ? "solved" : ""} style={{ "--i": i }}>
                     <span className="sheet-tick" aria-label={p.solved ? "Solved" : p.tried ? "Tried" : "Not started"} role="img">
                       {p.solved ? <Check className="size-4" /> : p.tried ? "…" : ""}
                     </span>

@@ -25,12 +25,14 @@ async function findOrCreateClerkUser(person) {
     return owner.externalId ? owner : clerkClient.users.updateUser(owner.id, { externalId: person.id });
   }
 
-  return clerkClient.users.createUser({
-    emailAddress: [person.email],
-    ...splitName(person.name),
-    externalId: person.id,
-    skipPasswordRequirement: true,
-  });
+  const account = { emailAddress: [person.email], externalId: person.id, skipPasswordRequirement: true };
+  try {
+    return await clerkClient.users.createUser({ ...account, ...splitName(person.name) });
+  } catch (error) {
+    // Clerk refuses names when they are turned off in its settings. The account works without one.
+    if (!error.errors?.some((e) => /^(first|last)_name$/.test(e.meta?.paramName))) throw error;
+    return clerkClient.users.createUser(account);
+  }
 }
 
 /**
@@ -55,7 +57,7 @@ export async function acadenceLogin(req, res) {
 
     const user = await findOrCreateClerkUser(person);
     if (person.token) {
-      if (!(await User.exists({ clerkId: user.id }))) await createFromClerk(user.id);
+      if (!(await User.exists({ clerkId: user.id }))) await createFromClerk(user.id, person.name);
       await User.updateOne({ clerkId: user.id }, { acadenceToken: person.token });
     }
     const { token } = await clerkClient.signInTokens.createSignInToken({

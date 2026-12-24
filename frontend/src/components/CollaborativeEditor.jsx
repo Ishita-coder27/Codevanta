@@ -5,6 +5,7 @@ import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { MonacoBinding } from "y-monaco";
 import { useSuiteTheme } from "../hooks/useSuiteTheme";
+import { addEditorThemes, editorTheme } from "../lib/editorTheme";
 import { forkFromShared, mergeIntoShared } from "../lib/soloModeSync";
 import "./collaborative-cursor.css";
 
@@ -362,7 +363,8 @@ const CollaborativeEditor = ({
           ...editorProps.options,
         }}
         {...editorProps}
-        theme={theme === "dark" ? "vs-dark" : "light"}
+        theme={editorTheme(theme)}
+        beforeMount={addEditorThemes}
       />
     </div>
   );

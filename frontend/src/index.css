@@ -23,6 +23,11 @@
   --color-danger: #ff8091;
   --font-display: var(--s-body);
   --font-mono: var(--s-mono);
+  --radius-md: var(--s-radius);
+  --radius-lg: var(--s-radius);
+  --radius-xl: var(--s-radius);
+  --radius-2xl: var(--s-radius);
+  --radius-3xl: var(--s-radius);
 }
 
 /* -------------------------
@@ -48,7 +53,6 @@
   body {
     @apply text-[var(--text-primary)] antialiased;
     font-family: var(--font-display);
-    background: linear-gradient(135deg, #e0f2fe 0%, #f0fdfa 50%, #ecfeff 100%);
     min-height: 100vh;
   }
 
@@ -64,7 +68,7 @@
 
   /* Cards */
   .card {
-    @apply bg-surface border-2 border-line rounded-[18px];
+    @apply bg-surface border-2 border-line rounded-lg;
   }
 
   .card-hover {
@@ -96,7 +100,7 @@
 
   /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[14px] font-bold text-[15px] cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-bold text-[15px] cursor-pointer;
     transition: transform 0.12s, box-shadow 0.12s;
     color: var(--s-on-accent);
     background: var(--s-accent);
@@ -106,7 +110,7 @@
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[14px] font-bold text-[15px] cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-bold text-[15px] cursor-pointer;
     transition: transform 0.12s, box-shadow 0.12s;
     color: var(--s-text);
     background: var(--s-surface);

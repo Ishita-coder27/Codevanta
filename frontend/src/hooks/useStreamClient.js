@@ -4,88 +4,73 @@ import toast from "react-hot-toast";
 import { initializeStreamClient, disconnectStreamClient } from "../lib/stream";
 import { sessionApi } from "../api/sessions";
 
+// Stream keeps one connection per page, so a new one has to wait until the last one has closed.
+let closing = Promise.resolve();
+
+const NOT_CONNECTED = { streamClient: null, call: null, chatClient: null, channel: null };
+
+/** Connects the host or participant of a running session to its video call and chat. */
 function useStreamClient(session, loadingSession, isHost, isParticipant) {
-  const [streamClient, setStreamClient] = useState(null);
-  const [call, setCall] = useState(null);
-  const [chatClient, setChatClient] = useState(null);
-  const [channel, setChannel] = useState(null);
+  const [connection, setConnection] = useState(NOT_CONNECTED);
   const [isInitializingCall, setIsInitializingCall] = useState(true);
 
+  // Only the call decides when to connect. The session itself changes whenever somebody joins,
+  // and reconnecting then would pull the chat away from under the page.
+  const belongsHere = !loadingSession && (isHost || isParticipant) && session?.status !== "completed";
+  const callId = belongsHere ? session?.callId : undefined;
+
   useEffect(() => {
+    if (!callId) return;
+    let left = false;
     let videoCall = null;
-    let chatClientInstance = null;
+    let chat = null;
 
-    const initCall = async () => {
-      if (!session?.callId) return;
-      if (!isHost && !isParticipant) return;
-      if (session.status === "completed") return;
-
+    const connect = async () => {
+      setIsInitializingCall(true);
       try {
+        await closing;
         const { token, userId, userName, userImage } = await sessionApi.getStreamToken();
+        if (left) return;
+        const user = { id: userId, name: userName, image: userImage };
 
-        const client = await initializeStreamClient(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
-          token
-        );
-
-        setStreamClient(client);
-
-        videoCall = client.call("default", session.callId);
+        const streamClient = await initializeStreamClient(user, token);
+        if (left) return;
+        videoCall = streamClient.call("default", callId);
         await videoCall.join({ create: true });
-        setCall(videoCall);
+        if (left) return;
 
-        const apiKey = import.meta.env.VITE_STREAM_API_KEY;
-        chatClientInstance = StreamChat.getInstance(apiKey);
-
-        await chatClientInstance.connectUser(
-          {
-            id: userId,
-            name: userName,
-            image: userImage,
-          },
-          token
-        );
-        setChatClient(chatClientInstance);
-
-        const chatChannel = chatClientInstance.channel("messaging", session.callId);
-        await chatChannel.watch();
-        setChannel(chatChannel);
+        chat = StreamChat.getInstance(import.meta.env.VITE_STREAM_API_KEY);
+        await chat.connectUser(user, token);
+        const channel = chat.channel("messaging", callId);
+        await channel.watch();
+        if (!left) setConnection({ streamClient, call: videoCall, chatClient: chat, channel });
       } catch (error) {
+        if (left) return;
         toast.error("Failed to join video call");
         console.error("Error init call", error);
       } finally {
-        setIsInitializingCall(false);
+        if (!left) setIsInitializingCall(false);
       }
     };
 
-    if (session && !loadingSession) initCall();
+    const connecting = connect();
 
-    // cleanup - performance reasons
     return () => {
-      // iife
-      (async () => {
-        try {
-          if (videoCall) await videoCall.leave();
-          if (chatClientInstance) await chatClientInstance.disconnectUser();
-          await disconnectStreamClient();
-        } catch (error) {
-          console.error("Cleanup error:", error);
+      left = true;
+      setConnection(NOT_CONNECTED); // first, so nothing on the page still uses what is about to close
+      closing = connecting.then(async () => {
+        for (const close of [() => videoCall?.leave(), () => chat?.disconnectUser(), disconnectStreamClient]) {
+          try {
+            await close();
+          } catch {
+            // Already closed, for example because the host ended the call
+          }
         }
-      })();
+      });
     };
-  }, [session, loadingSession, isHost, isParticipant]);
+  }, [callId]);
 
-  return {
-    streamClient,
-    call,
-    chatClient,
-    channel,
-    isInitializingCall,
-  };
+  return { ...connection, isInitializingCall };
 }
 
 export default useStreamClient;

@@ -4,6 +4,7 @@ import * as awarenessProtocol from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
 import { encoding, decoding } from 'lib0';
 import YjsDocument from '../models/YjsDocument.js';
+import { logError } from "./logError.js";
 
 const wsReadyStateOpen = 1;
 const docs = new Map(); // docname -> Promise<Y.Doc>
@@ -35,7 +36,7 @@ async function loadPersistedState(docname) {
     // A load failure should not prevent collaboration from working — it
     // just means this session starts from an empty document instead of
     // its last persisted state. Fail open, not closed.
-    console.error(`yjs-server: failed to load persisted state for "${docname}":`, err);
+    logError(`yjs-server: failed to load persisted state for "${docname}":`, err);
     return null;
   }
 }
@@ -49,7 +50,7 @@ async function persistState(docname, doc) {
       { upsert: true }
     );
   } catch (err) {
-    console.error(`yjs-server: failed to persist state for "${docname}":`, err);
+    logError(`yjs-server: failed to persist state for "${docname}":`, err);
   }
 }
 
@@ -211,7 +212,7 @@ const setupWSConnection = async (conn, req, docName) => {
           break;
       }
     } catch (err) {
-      console.error('Error processing Y.js message:', err);
+      logError('Error processing Y.js message:', err);
     }
   };
   for (const message of pending) handleMessage(message);
@@ -270,7 +271,7 @@ export const startYjsServer = (httpServer, { authorize }) => {
 
       wss.handleUpgrade(request, socket, head, (ws) => {
         setupWSConnection(ws, request, docName).catch((err) => {
-          console.error(`yjs-server: failed to set up connection for "${docName}":`, err);
+          logError(`yjs-server: failed to set up connection for "${docName}":`, err);
           ws.close();
         });
       });

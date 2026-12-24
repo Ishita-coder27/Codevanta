@@ -17,6 +17,7 @@ import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import sheetRoutes from "./routes/sheetRoutes.js";
 import { canEditDocument } from "./lib/sessionAccess.js";
+import { logError } from "./lib/logError.js";
 
 const app = express();
 
@@ -61,7 +62,7 @@ const startServer = async () => {
     // Start Y.js WebSocket server integrated with Express
     startYjsServer(httpServer, { authorize: canEditDocument });
   } catch (error) {
-    console.error(" Error starting the server", error);
+    logError(" Error starting the server", error);
   }
 };
 

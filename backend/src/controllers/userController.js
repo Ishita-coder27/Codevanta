@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { logError } from "../lib/logError.js";
 
 // Update user preferences
 export const updatePreferences = async (req, res) => {
@@ -30,7 +31,7 @@ export const updatePreferences = async (req, res) => {
       preferences: user.preferences
     });
   } catch (error) {
-    console.error("Error updating preferences:", error);
+    logError("Error updating preferences:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -50,7 +51,7 @@ export const getPreferences = async (req, res) => {
       preferences: user.preferences || { allowRemoteEditing: true }
     });
   } catch (error) {
-    console.error("Error fetching preferences:", error);
+    logError("Error fetching preferences:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

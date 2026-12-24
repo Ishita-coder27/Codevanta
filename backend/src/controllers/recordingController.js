@@ -1,6 +1,7 @@
 import Recording from "../models/Recording.js";
 import Session from "../models/Session.js";
 import { streamClient } from "../lib/stream.js";
+import { logError } from "../lib/logError.js";
 
 /**
  * GET /api/recordings
@@ -23,7 +24,7 @@ export async function getMyRecordings(req, res) {
     console.log(`✅ Found ${recordings.length} recordings`);
     res.status(200).json({ recordings });
   } catch (error) {
-    console.error("❌ Error in getMyRecordings:", error);
+    logError("❌ Error in getMyRecordings:", error);
     res.status(500).json({ message: "Failed to fetch recordings" });
   }
 }
@@ -56,7 +57,7 @@ export async function getRecordingById(req, res) {
 
     res.status(200).json({ recording });
   } catch (error) {
-    console.error("Error in getRecordingById:", error);
+    logError("Error in getRecordingById:", error);
     res.status(500).json({ message: "Failed to fetch recording" });
   }
 }
@@ -108,7 +109,7 @@ export async function startRecording(req, res) {
 
     res.status(201).json(recording);
   } catch (error) {
-    console.error("❌ Error in startRecording:", error);
+    logError("❌ Error in startRecording:", error);
     res.status(500).json({ message: "Failed to start recording" });
   }
 }
@@ -164,7 +165,7 @@ export async function stopRecording(req, res) {
     await recording.save();
     res.status(200).json(recording);
   } catch (error) {
-    console.error("Error in stopRecording:", error);
+    logError("Error in stopRecording:", error);
     res.status(500).json({ message: "Failed to stop recording" });
   }
 }
@@ -261,7 +262,7 @@ export async function refreshRecording(req, res) {
 
     res.status(200).json(recording);
   } catch (error) {
-    console.error("❌ Error in refreshRecording:", error);
+    logError("❌ Error in refreshRecording:", error);
     res.status(500).json({ message: "Failed to refresh recording" });
   }
 }
@@ -299,7 +300,7 @@ export async function recordingWebhook(req, res) {
 
     res.status(200).json({ received: true });
   } catch (error) {
-    console.error("Error in recordingWebhook:", error);
+    logError("Error in recordingWebhook:", error);
     res.status(500).json({ message: "Webhook error" });
   }
 }
@@ -337,7 +338,7 @@ export async function deleteRecording(req, res) {
     console.log("✅ Recording deleted successfully");
     res.status(200).json({ message: "Recording deleted successfully" });
   } catch (error) {
-    console.error("❌ Error deleting recording:", error);
+    logError("❌ Error deleting recording:", error);
     res.status(500).json({ message: "Failed to delete recording", error: error.message });
   }
 }

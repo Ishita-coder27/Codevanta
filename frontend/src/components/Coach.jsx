@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import { Lightbulb, Sparkles } from "lucide-react";
 import axiosInstance from "../lib/axios";
 
-/** Asks Ace for a hint, or for a review once the solution was accepted. */
+/** Asks the AI for a hint, or for a review once the solution was accepted. */
 export default function Coach({ slug, language, code, accepted }) {
   const [state, setState] = useState({ status: "closed" });
   const kind = accepted ? "review" : "hint";
@@ -25,8 +25,8 @@ export default function Coach({ slug, language, code, accepted }) {
         {accepted ? "Review my solution" : state.status === "answer" ? "Another hint" : "Give me a hint"}
       </button>
       {state.status !== "closed" && (
-        <div className="coach-says" role="status">
-          <ace-buddy mood={state.status === "thinking" ? "think" : state.status === "error" ? "sad" : "idle"} style={{ "--size": "64px" }} aria-hidden="true" />
+        <div className="coach-says" role="status" key={state.status}>
+          <suite-signal mood={state.status === "thinking" ? "think" : state.status === "error" ? "sad" : "idle"} style={{ "--size": "48px" }} aria-hidden="true" />
           <div>{state.status === "thinking" ? "Reading your code..." : <ReactMarkdown>{state.text}</ReactMarkdown>}</div>
         </div>
       )}
