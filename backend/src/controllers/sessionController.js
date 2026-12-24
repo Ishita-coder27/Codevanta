@@ -1,5 +1,6 @@
 
 import { chatClient, streamClient } from "../lib/stream.js";
+import { ENV } from "../lib/env.js";
 import Session from "../models/Session.js";
 
 // Generate a unique 6-character alphanumeric join code
@@ -74,7 +75,7 @@ export async function createSession(req, res) {
     await channel.create();
 
     // Create join link
-    const joinLink = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/session/${session._id}`;
+    const joinLink = `${ENV.CLIENT_URL}/session/${session._id}`;
 
     res.status(201).json({ 
       session,
@@ -212,7 +213,7 @@ export async function joinByCode(req, res) {
 
     if (session.host.toString() === userId.toString()) {
       // Host can rejoin their own session
-      const joinLink = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/session/${session._id}`;
+      const joinLink = `${ENV.CLIENT_URL}/session/${session._id}`;
       return res.status(200).json({ 
         sessionId: session._id,
         joinLink,
@@ -235,7 +236,7 @@ export async function joinByCode(req, res) {
       await channel.addMembers([clerkId]);
     }
 
-    const joinLink = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/session/${session._id}`;
+    const joinLink = `${ENV.CLIENT_URL}/session/${session._id}`;
     
     res.status(200).json({ 
       sessionId: session._id,

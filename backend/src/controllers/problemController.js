@@ -1,6 +1,26 @@
 import Problem from "../models/Problem.js";
 import Submission from "../models/Submission.js";
-import { executeWithWrapper } from "../lib/codeExecutor.js";
+import { executeWithWrapper, RunnerUnavailable } from "../lib/codeExecutor.js";
+
+const MAX_CODE_LENGTH = 50000;
+
+const checkCode = (code, language) => {
+  if (typeof code !== "string" || !code || typeof language !== "string" || !language) return "Code and language are required";
+  if (code.length > MAX_CODE_LENGTH) return "That code is too long";
+  return null;
+};
+
+const sendRunError = (res, error, action) => {
+  if (error instanceof RunnerUnavailable) {
+    console.error("Code runner unavailable:", error.message);
+    return res.status(503).json({
+      success: false,
+      message: "The code runner isn't answering right now. Your code is fine, please try again in a minute.",
+    });
+  }
+  console.error(`Error in ${action} code:`, error);
+  return res.status(500).json({ success: false, message: `Failed to ${action} code` });
+};
 
 /**
  * GET /api/problems/stats
@@ -142,12 +162,8 @@ export const runCode = async (req, res) => {
     const { slug } = req.params;
     const { code, language } = req.body;
 
-    if (!code || !language) {
-      return res.status(400).json({
-        success: false,
-        message: "Code and language are required",
-      });
-    }
+    const invalid = checkCode(code, language);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
 
     const problem = await Problem.findOne({ slug });
 
@@ -196,11 +212,7 @@ export const runCode = async (req, res) => {
       testCaseResults: result.testCaseResults || [],
     });
   } catch (error) {
-    console.error("Error in runCode:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to run code",
-    });
+    sendRunError(res, error, "run");
   }
 };
 
@@ -214,12 +226,8 @@ export const submitCode = async (req, res) => {
     const { code, language } = req.body;
     const userId = req.user?._id; // From auth middleware
 
-    if (!code || !language) {
-      return res.status(400).json({
-        success: false,
-        message: "Code and language are required",
-      });
-    }
+    const invalid = checkCode(code, language);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
 
     const problem = await Problem.findOne({ slug });
 
@@ -246,14 +254,17 @@ export const submitCode = async (req, res) => {
       problem.testCases
     );
 
-    // Update problem stats
-    problem.totalSubmissions = (problem.totalSubmissions || 0) + 1;
-    if (result.status === "Accepted") {
-      problem.totalAccepted = (problem.totalAccepted || 0) + 1;
-    }
-    problem.acceptanceRate =
-      (problem.totalAccepted / problem.totalSubmissions) * 100;
-    await problem.save();
+    // Update problem stats in one step, so submissions at the same moment all count
+    const accepted = result.status === "Accepted" ? 1 : 0;
+    await Problem.updateOne({ _id: problem._id }, [
+      {
+        $set: {
+          totalSubmissions: { $add: [{ $ifNull: ["$totalSubmissions", 0] }, 1] },
+          totalAccepted: { $add: [{ $ifNull: ["$totalAccepted", 0] }, accepted] },
+        },
+      },
+      { $set: { acceptanceRate: { $multiply: [{ $divide: ["$totalAccepted", "$totalSubmissions"] }, 100] } } },
+    ]);
 
     // Save submission if user is authenticated
     if (userId) {
@@ -280,14 +291,11 @@ export const submitCode = async (req, res) => {
       expectedOutput: result.expectedOutput,
       actualOutput: result.actualOutput,
       errorMessage: result.errorMessage,
-      testCaseResults: result.testCaseResults || [],
+      // Hidden tests stay hidden, apart from the one that failed.
+      testCaseResults: result.testCaseResults.filter((_, i) => !problem.testCases[i].hidden),
     });
   } catch (error) {
-    console.error("Error in submitCode:", error);
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to submit code",
-    });
+    sendRunError(res, error, "submit");
   }
 };
 

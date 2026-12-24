@@ -20,7 +20,7 @@ router.post("/stop", protectRoute, stopRecording);
 router.post("/:id/refresh", protectRoute, refreshRecording);
 router.delete("/:id", protectRoute, deleteRecording);
 
-// Webhook from Stream (no auth needed)
+// Webhook from Stream (checked by its signature)
 router.post("/webhook", recordingWebhook);
 
 export default router;

@@ -26,14 +26,16 @@ mongoose.set("bufferCommands", false);
 function startServer() {
   return new Promise((resolve) => {
     const httpServer = http.createServer();
-    startYjsServer(httpServer);
+    startYjsServer(httpServer, { authorize: async (url) => url.searchParams.get("token") !== "bad" });
     httpServer.listen(0, "127.0.0.1", () => resolve(httpServer));
   });
 }
 
-function connectClient(port, room, ydoc) {
+function connectClient(port, room, ydoc, params = {}) {
   const provider = new WebsocketProvider(`ws://127.0.0.1:${port}/yjs`, room, ydoc, {
     WebSocketPolyfill: WebSocket,
+    params,
+    disableBc: true, // same-process clients must talk through the server
   });
   return provider;
 }
@@ -191,6 +193,51 @@ test("an offline-then-reconnecting client merges its edits without losing others
   } finally {
     providerA.destroy();
     providerB.destroy();
+    docA.destroy();
+    docB.destroy();
+    await new Promise((resolve) => httpServer.close(resolve));
+  }
+});
+
+const until = async (condition, what, timeoutMs = 3000) => {
+  const end = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > end) assert.fail(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+};
+
+test("a connection the server does not allow never syncs", async () => {
+  const httpServer = await startServer();
+  const doc = new Y.Doc();
+  const provider = connectClient(httpServer.address().port, "private", doc, { token: "bad" });
+  let refused = false;
+  provider.on("connection-error", () => { refused = true; });
+  try {
+    await until(() => refused, "the refusal");
+    assert.equal(provider.synced, false);
+  } finally {
+    provider.destroy();
+    doc.destroy();
+    await new Promise((resolve) => httpServer.close(resolve));
+  }
+});
+
+test("someone joining later sees who is already there, and leaving removes the cursor", async () => {
+  const httpServer = await startServer();
+  const port = httpServer.address().port;
+  const [docA, docB] = [new Y.Doc(), new Y.Doc()];
+  const a = connectClient(port, "presence", docA);
+  a.awareness.setLocalStateField("user", { name: "Asha" });
+  await waitForSync(a);
+  const b = connectClient(port, "presence", docB);
+  const names = () => [...b.awareness.getStates().values()].map((s) => s.user?.name);
+  try {
+    await until(() => names().includes("Asha"), "the first person's cursor");
+    a.destroy();
+    await until(() => !names().includes("Asha"), "the cursor to disappear");
+  } finally {
+    b.destroy();
     docA.destroy();
     docB.destroy();
     await new Promise((resolve) => httpServer.close(resolve));

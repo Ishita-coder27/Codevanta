@@ -6,7 +6,8 @@ import { encoding, decoding } from 'lib0';
 import YjsDocument from '../models/YjsDocument.js';
 
 const wsReadyStateOpen = 1;
-const docs = new Map(); // docname -> Y.Doc
+const docs = new Map(); // docname -> Promise<Y.Doc>
+const docAwareness = new Map(); // docname -> Awareness, while anyone is connected
 const docConnections = new Map(); // docname -> Set<conn>
 const saveTimers = new Map(); // docname -> Timeout (debounced persistence)
 const evictTimers = new Map(); // docname -> Timeout (idle-doc memory cleanup)
@@ -87,23 +88,39 @@ function scheduleEviction(docname, doc) {
       clearTimeout(saveTimers.get(docname));
       saveTimers.delete(docname);
       await persistState(docname, doc);
+      if (docConnections.get(docname)?.size > 0) return; // reconnected while saving
       docs.delete(docname);
       docConnections.delete(docname);
-    }, EVICT_GRACE_MS)
+    }, EVICT_GRACE_MS).unref()
   );
 }
 
-const getYDoc = async (docname) => {
-  const existing = docs.get(docname);
-  if (existing) return existing;
-
-  const doc = new Y.Doc();
-  const persisted = await loadPersistedState(docname);
-  if (persisted) {
-    Y.applyUpdate(doc, persisted, 'persistence-load');
+// The promise (not the finished document) is stored, so two people opening a
+// session at the same moment share one document instead of getting one each.
+const getYDoc = (docname) => {
+  let loading = docs.get(docname);
+  if (!loading) {
+    loading = (async () => {
+      const doc = new Y.Doc();
+      const persisted = await loadPersistedState(docname);
+      if (persisted) Y.applyUpdate(doc, new Uint8Array(persisted.buffer ?? persisted), 'persistence-load');
+      return doc;
+    })();
+    docs.set(docname, loading);
   }
-  docs.set(docname, doc);
-  return doc;
+  return loading;
+};
+
+// One presence list (cursors, names) per session, shared by its connections.
+// Each Awareness runs its own timer, so it is destroyed with the last connection.
+const getAwareness = (docname, doc) => {
+  let awareness = docAwareness.get(docname);
+  if (!awareness) {
+    awareness = new awarenessProtocol.Awareness(doc);
+    awareness.setLocalState(null); // the server itself is not a participant
+    docAwareness.set(docname, awareness);
+  }
+  return awareness;
 };
 
 const getDocConnections = (docname) => {
@@ -131,7 +148,9 @@ const setupWSConnection = async (conn, req, docName) => {
   const doc = await getYDoc(docName);
   cancelEviction(docName); // this doc is active again; don't free it under us
   const connections = getDocConnections(docName);
-  const awareness = new awarenessProtocol.Awareness(doc);
+  if (conn.readyState !== wsReadyStateOpen) return; // left while the document was loading
+  const awareness = getAwareness(docName, doc);
+  const ownClientIds = new Set(); // presence entries that arrived through this connection
   connections.add(conn);
 
   const updateHandler = (update, origin) => {
@@ -149,6 +168,24 @@ const setupWSConnection = async (conn, req, docName) => {
   };
 
   doc.on('update', updateHandler);
+
+  // Passes cursor/presence changes on to this connection, unless it sent them.
+  const awarenessHandler = ({ added, updated, removed }, origin) => {
+    if (origin === conn) {
+      for (const id of added) ownClientIds.add(id);
+      for (const id of removed) ownClientIds.delete(id);
+      return;
+    }
+    if (conn.readyState !== wsReadyStateOpen) return;
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, messageAwareness);
+    encoding.writeVarUint8Array(
+      encoder,
+      awarenessProtocol.encodeAwarenessUpdate(awareness, [...added, ...updated, ...removed])
+    );
+    conn.send(encoding.toUint8Array(encoder));
+  };
+  awareness.on('update', awarenessHandler);
 
   handleMessage = (message) => {
     try {
@@ -183,8 +220,12 @@ const setupWSConnection = async (conn, req, docName) => {
   conn.on('close', () => {
     connections.delete(conn);
     doc.off('update', updateHandler);
-    awarenessProtocol.removeAwarenessStates(awareness, [conn], null);
+    // Tells the others that this person's cursor is gone.
+    awarenessProtocol.removeAwarenessStates(awareness, [...ownClientIds], null);
+    awareness.off('update', awarenessHandler);
     if (connections.size === 0) {
+      awareness.destroy();
+      docAwareness.delete(docName);
       scheduleEviction(docName, doc);
     }
   });
@@ -205,57 +246,37 @@ const setupWSConnection = async (conn, req, docName) => {
     );
     conn.send(encoding.toUint8Array(encoder2));
   }
-
-  // Broadcast cursor/presence changes to every OTHER live connection in
-  // this room.
-  //
-  // Bug fixed here: this previously iterated `awareness.states.keys()`
-  // (which are numeric Yjs client IDs, not WebSocket connections) and
-  // called `.send()` directly on them — `client.send` is not a function
-  // on a number, so this threw on every awareness update once a second
-  // participant was present, silently breaking remote cursor/presence
-  // broadcasting. Fixed to iterate the room's actual `connections` Set
-  // and exclude the update's true origin connection.
-  awareness.on('update', ({ added, updated, removed }, origin) => {
-    const changedClients = added.concat(updated, removed);
-    if (changedClients.length === 0) return;
-
-    const encoder = encoding.createEncoder();
-    encoding.writeVarUint(encoder, messageAwareness);
-    encoding.writeVarUint8Array(
-      encoder,
-      awarenessProtocol.encodeAwarenessUpdate(awareness, changedClients)
-    );
-    const message = encoding.toUint8Array(encoder);
-
-    connections.forEach((peer) => {
-      if (peer !== origin && peer.readyState === wsReadyStateOpen) {
-        peer.send(message);
-      }
-    });
-  });
 };
 
 // Attach WebSocket server to existing HTTP server
-export const startYjsServer = (httpServer) => {
+// `authorize(url, docName)` decides whether a connection may open a document.
+export const startYjsServer = (httpServer, { authorize }) => {
   const wss = new WebSocketServer({ noServer: true });
 
   // Handle WebSocket upgrade requests
-  httpServer.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url, `http://${request.headers.host}`);
+  httpServer.on('upgrade', async (request, socket, head) => {
+    const refuse = (status) => {
+      socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+      socket.destroy();
+    };
+    socket.on('error', () => socket.destroy());
 
-    // Only handle Y.js WebSocket connections (paths starting with /yjs/)
-    if (url.pathname.startsWith('/yjs/')) {
+    try {
+      const url = new URL(request.url, 'http://localhost');
+      // Only handle Y.js WebSocket connections (paths starting with /yjs/)
+      if (!url.pathname.startsWith('/yjs/')) return refuse('404 Not Found');
+      const docName = decodeURIComponent(url.pathname.slice('/yjs/'.length));
+      if (!docName || !(await authorize(url, docName))) return refuse('401 Unauthorized');
+
       wss.handleUpgrade(request, socket, head, (ws) => {
-        const docName = url.pathname.slice(5) || 'default'; // Remove '/yjs/' prefix
         setupWSConnection(ws, request, docName).catch((err) => {
           console.error(`yjs-server: failed to set up connection for "${docName}":`, err);
           ws.close();
         });
       });
-    } else {
-      // Not a Y.js connection, let other handlers deal with it
-      socket.destroy();
+    } catch (err) {
+      console.error('yjs-server: failed to handle a connection request:', err.message);
+      refuse('400 Bad Request');
     }
   });
 

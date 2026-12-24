@@ -1,655 +1,395 @@
 /**
- * LeetCode-Style Code Wrapper Generator
- * Generates complete executable code by wrapping user's solution
- * 
- * METHODOLOGY:
- * 1. User writes ONLY the function/class
- * 2. We inject hidden main() with test cases
- * 3. We compile & run the full code
- * 4. Output is captured and parsed
+ * Turns a learner's function into a complete program.
+ *
+ * The program calls the function once per test and prints one line for each:
+ *     <marker><test number>|<result as JSON>
+ * The results are compared with the expected output on our server (see
+ * gradeOutput), so every language is judged by the same rules and the expected
+ * answers never travel with the code.
+ *
+ * Types come from the problem's functionSignature:
+ *     int, long, double, bool, string, char, any of those with [], ListNode, void
+ * "void" functions change their first argument in place, so that is the result.
  */
 
-/**
- * Serialize value to C++ code representation
- */
-function serializeCppValue(value, type = null) {
-  if (value === null || value === undefined) return "NULL";
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return value.toString();
-  if (typeof value === "string") return `"${value.replace(/"/g, '\\"')}"`;
-  
-  if (Array.isArray(value)) {
-    // Check if it's array of numbers, strings, etc
-    if (value.length === 0) return "{}";
-    const items = value.map(v => serializeCppValue(v)).join(", ");
-    return `{${items}}`;
-  }
-  
-  if (typeof value === "object") {
-    // For objects, serialize as initializer list or specific structure
-    return JSON.stringify(value);
-  }
-  
-  return value.toString();
+const str = (value) => JSON.stringify(String(value));
+const chr = (value) => (value === "'" ? "'\\''" : value === "\\" ? "'\\\\'" : `'${value}'`);
+const isArray = (type) => type.endsWith("[]");
+const base = (type) => type.replace("[]", "").replace("*", "");
+const isList = (type) => base(type) === "ListNode";
+
+const literal = (type, value) => {
+  if (type === "string") return str(value);
+  if (type === "char") return chr(String(value));
+  if (type === "bool") return value ? "true" : "false";
+  return String(value);
+};
+const literals = (type, values) => values.map((v) => literal(base(type), v)).join(", ");
+
+// Linked lists can loop back: `pos` is the index the last node points to.
+const cyclePos = (test) => (Number.isInteger(test.input?.pos) ? test.input.pos : -1);
+
+const argsOf = (signature, test) =>
+  signature.parameters.map((p, i) => ({
+    type: p.type,
+    name: `cvArg${i}`,
+    value: test.input[p.name],
+  }));
+
+/* ------------------------------- JavaScript ------------------------------- */
+
+function javascript(code, sig, tests, mark) {
+  const runs = tests.map((test, i) => {
+    const args = argsOf(sig, test);
+    const decl = args
+      .map((a) => {
+        const json = JSON.stringify(a.value);
+        return `const ${a.name} = ${isList(a.type) ? `cvToList(${json}, ${cyclePos(test)})` : json};`;
+      })
+      .join(" ");
+    const call = `${sig.functionName}(${args.map((a) => a.name).join(", ")})`;
+    const result = sig.returnType === "void" ? `(${call}, cvArg0)` : call;
+    const value = isList(sig.returnType) ? `cvFromList(${result})` : result;
+    return `(() => { ${decl} const cvOut = ${value}; console.log(${str(`${mark}${i}|`)} + JSON.stringify(cvOut === undefined ? null : cvOut)); })();`;
+  });
+
+  return `function ListNode(val, next) { this.val = val === undefined ? 0 : val; this.next = next === undefined ? null : next; }
+function cvToList(values, pos) {
+  const nodes = values.map((v) => new ListNode(v));
+  nodes.forEach((n, i) => { n.next = nodes[i + 1] || null; });
+  if (pos >= 0 && nodes.length) nodes[nodes.length - 1].next = nodes[pos];
+  return nodes[0] || null;
+}
+function cvFromList(node) {
+  const out = [];
+  while (node && out.length < 10000) { out.push(node.val); node = node.next; }
+  return out;
+}
+${code}
+;${runs.join("\n")}`;
 }
 
-/**
- * Serialize value to Python code representation
- */
-function serializePythonValue(value) {
-  if (value === null || value === undefined) return "None";
-  if (typeof value === "boolean") return value ? "True" : "False";
-  if (typeof value === "string") return `"${value.replace(/"/g, '\\"')}"`;
-  return JSON.stringify(value);
+/* --------------------------------- Python --------------------------------- */
+
+function python(code, sig, tests, mark) {
+  const runs = tests.map((test, i) => {
+    const args = argsOf(sig, test);
+    // JSON text is also a valid Python string literal once it is quoted.
+    const lines = args.map((a) => {
+      const value = `json.loads(${str(JSON.stringify(a.value))})`;
+      return `${a.name} = ${isList(a.type) ? `cv_to_list(${value}, ${cyclePos(test)})` : value}`;
+    });
+    lines.push(`cv_out = Solution().${sig.functionName}(${args.map((a) => a.name).join(", ")})`);
+    if (sig.returnType === "void") lines.push("cv_out = cvArg0");
+    if (isList(sig.returnType)) lines.push("cv_out = cv_from_list(cv_out)");
+    lines.push(`print("\\n" + ${str(`${mark}${i}|`)} + json.dumps(cv_out), flush=True)`);
+    return lines.join("\n");
+  });
+
+  return `import json, math, collections, heapq, itertools, functools, bisect, re, string
+from collections import defaultdict, deque, Counter, OrderedDict
+from typing import *
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+def cv_to_list(values, pos):
+    nodes = [ListNode(v) for v in values]
+    for a, b in zip(nodes, nodes[1:]):
+        a.next = b
+    if pos >= 0 and nodes:
+        nodes[-1].next = nodes[pos]
+    return nodes[0] if nodes else None
+
+def cv_from_list(node):
+    out = []
+    while node and len(out) < 10000:
+        out.append(node.val)
+        node = node.next
+    return out
+
+${code}
+
+${runs.join("\n")}
+`;
 }
 
-/**
- * Serialize value to Java code representation
- */
-function serializeJavaValue(value) {
-  if (value === null || value === undefined) return "null";
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return value.toString();
-  if (typeof value === "string") return `"${value.replace(/"/g, '\\"')}"`;
-  
-  if (Array.isArray(value)) {
-    if (value.length === 0) return "new int[]{}";
-    // Determine array type based on first element
-    const firstType = typeof value[0];
-    const items = value.map(v => serializeJavaValue(v)).join(", ");
-    
-    if (firstType === "number") {
-      return `new int[]{${items}}`;
-    } else if (firstType === "string") {
-      return `new String[]{${items}}`;
-    }
-    return `new Object[]{${items}}`;
-  }
-  
-  return JSON.stringify(value);
-}
+/* ----------------------------------- C++ ---------------------------------- */
 
-/**
- * Extract test case parameters from input object
- */
-function extractTestInputs(input) {
-  if (typeof input !== "object" || input === null) {
-    return [input];
-  }
-  // Input is an object like { nums: [1,2,3], target: 5 }
-  return Object.values(input);
-}
+const CPP_TYPES = { int: "int", long: "long long", double: "double", bool: "bool", string: "string", char: "char" };
 
-/**
- * Generate C++ wrapper code
- */
-export function generateCppWrapper(userCode, functionSignature, testCases) {
-  const { functionName, parameters, returnType } = functionSignature;
-  const isVoidReturn = returnType === 'void';
-
-  // Remove any user-added includes to avoid duplication
-  const cleanUserCode = userCode
-    .replace(/#include\s*<bits\/stdc\+\+\.h>/g, '')
-    .replace(/#include\s*<iostream>/g, '')
-    .replace(/using\s+namespace\s+std;/g, '')
-    .trim();
-
-  const testCaseCode = testCases
-    .map((tc, idx) => {
-      const inputs = extractTestInputs(tc.input);
-      const expected = tc.expectedOutput;
-      const inputStr = JSON.stringify(tc.input).replace(/"/g, '\\"');
-      
-      // Create proper variable declarations for inputs
-      let variableDeclarations = '';
-      let callArgs = '';
-      
-      inputs.forEach((input, i) => {
-        const varName = `input${i}`;
-        const paramType = parameters[i]?.type || '';
-        
-        // Check if this parameter is a ListNode type
-        if (paramType === 'ListNode' && Array.isArray(input)) {
-          // Convert array to linked list
-          const items = input.join(", ");
-          variableDeclarations += `        ListNode* ${varName} = buildList({${items}});\n`;
-        } else if (Array.isArray(input)) {
-          if (input.length > 0 && typeof input[0] === 'string') {
-            const items = input.map(v => `'${v}'`).join(", ");
-            variableDeclarations += `        vector<char> ${varName} = {${items}};\n`;
-          } else if (input.length > 0 && typeof input[0] === 'number') {
-            const items = input.join(", ");
-            variableDeclarations += `        vector<int> ${varName} = {${items}};\n`;
-          } else {
-            variableDeclarations += `        vector<int> ${varName} = {};\n`;
-          }
-        } else if (typeof input === 'string') {
-          variableDeclarations += `        string ${varName} = "${input.replace(/"/g, '\\"')}";\n`;
-        } else if (typeof input === 'number') {
-          variableDeclarations += `        int ${varName} = ${input};\n`;
-        } else if (typeof input === 'boolean') {
-          variableDeclarations += `        bool ${varName} = ${input ? 'true' : 'false'};\n`;
-        }
-        callArgs += (i > 0 ? ', ' : '') + varName;
-      });
-      
-      // Generate type-appropriate comparison
-      let functionCallCode, comparisonCode, resultStr, expectedStrCode;
-      
-      if (isVoidReturn) {
-        // For void functions, they modify the first parameter in-place
-        functionCallCode = `sol.${functionName}(${callArgs});`;
-        const resultVarName = 'input0'; // The modified first parameter
-        
-        if (Array.isArray(expected)) {
-          let expectedVec = '';
-          if (expected.length > 0 && typeof expected[0] === 'string') {
-            const items = expected.map(v => `'${v}'`).join(", ");
-            expectedVec = `vector<char>{${items}}`;
-          } else if (expected.length > 0 && typeof expected[0] === 'number') {
-            const items = expected.join(", ");
-            expectedVec = `vector<int>{${items}}`;
-          } else {
-            expectedVec = `vector<int>{}`;
-          }
-          comparisonCode = `!compareVectors(${resultVarName}, ${expectedVec})`;
-          resultStr = `vecToString(${resultVarName})`;
-          expectedStrCode = `vecToString(${expectedVec})`;
-        } else {
-          comparisonCode = `${resultVarName} != ${serializeCppValue(expected)}`;
-          resultStr = `to_string(${resultVarName})`;
-          expectedStrCode = `"${JSON.stringify(expected).replace(/"/g, '\\"')}"`;
-        }
-      } else {
-        functionCallCode = `auto result = sol.${functionName}(${callArgs});`;
-        
-        // Check if return type is ListNode
-        if (returnType === 'ListNode' || returnType === 'ListNode*') {
-          // Convert ListNode result to vector for comparison
-          let expectedVec = '';
-          if (Array.isArray(expected)) {
-            const items = expected.join(", ");
-            expectedVec = `vector<int>{${items}}`;
-          } else {
-            expectedVec = `vector<int>{}`;
-          }
-          comparisonCode = `!compareVectors(listToVector(result), ${expectedVec})`;
-          resultStr = `vecToString(listToVector(result))`;
-          expectedStrCode = `vecToString(${expectedVec})`;
-        } else if (typeof expected === 'boolean') {
-          comparisonCode = `result != ${expected ? 'true' : 'false'}`;
-          resultStr = `(result ? "true" : "false")`;
-          expectedStrCode = `"${expected}"`;
-        } else if (typeof expected === 'number') {
-          comparisonCode = `result != ${expected}`;
-          resultStr = `to_string(result)`;
-          expectedStrCode = `"${expected}"`;
-        } else if (typeof expected === 'string') {
-          comparisonCode = `result != "${expected.replace(/"/g, '\\"')}"`;
-          resultStr = `result`;
-          expectedStrCode = `"${expected.replace(/"/g, '\\"')}"`;
-        } else if (Array.isArray(expected)) {
-          let expectedVec = '';
-          if (expected.length > 0 && typeof expected[0] === 'string') {
-            const items = expected.map(v => `'${v}'`).join(", ");
-            expectedVec = `vector<char>{${items}}`;
-          } else if (expected.length > 0 && typeof expected[0] === 'number') {
-            const items = expected.join(", ");
-            expectedVec = `vector<int>{${items}}`;
-          } else {
-            expectedVec = `vector<int>{}`;
-          }
-          comparisonCode = `!compareVectors(result, ${expectedVec})`;
-          resultStr = `vecToString(result)`;
-          expectedStrCode = `vecToString(${expectedVec})`;
-        } else {
-          comparisonCode = `result != ${serializeCppValue(expected)}`;
-          resultStr = `to_string(result)`;
-          expectedStrCode = `"${JSON.stringify(expected).replace(/"/g, '\\"')}"`;
-        }
-      }
-
-      return `
-    // Test ${idx + 1}
-    {
-${variableDeclarations}        ${functionCallCode}
-        if (${comparisonCode}) {
-            cout << "TEST|${idx}|FAIL|${inputStr}|" << ${expectedStrCode} << "|" << ${resultStr} << endl;
-            cout << "FAIL|${idx}|" << ${expectedStrCode} << "|" << ${resultStr} << endl;
-            return 0;
-        }
-        cout << "TEST|${idx}|PASS|${inputStr}|" << ${expectedStrCode} << "|" << ${resultStr} << endl;
-        passed++;
-    }`;
-    })
-    .join("\n");
+function cpp(code, sig, tests, mark) {
+  const runs = tests.map((test, i) => {
+    const args = argsOf(sig, test);
+    const decl = args
+      .map((a) => {
+        if (isList(a.type)) return `ListNode* ${a.name} = cvToList({${a.value.join(", ")}}, ${cyclePos(test)});`;
+        const type = CPP_TYPES[base(a.type)];
+        return isArray(a.type)
+          ? `vector<${type}> ${a.name} = {${literals(a.type, a.value)}};`
+          : `${type} ${a.name} = ${literal(a.type, a.value)};`;
+      })
+      .join(" ");
+    const call = `cvSolution.${sig.functionName}(${args.map((a) => a.name).join(", ")})`;
+    const run = sig.returnType === "void" ? `${call}; string cvOut = cvJson(cvArg0);` : `string cvOut = cvJson(${call});`;
+    return `    { Solution cvSolution; ${decl} ${run} cout << "\\n" << ${str(`${mark}${i}|`)} << cvOut << endl; }`;
+  });
 
   return `#include <bits/stdc++.h>
 using namespace std;
-
-// ListNode definition for linked list problems
 struct ListNode {
-    int val;
-    ListNode *next;
+    int val; ListNode *next;
     ListNode() : val(0), next(nullptr) {}
     ListNode(int x) : val(x), next(nullptr) {}
     ListNode(int x, ListNode *next) : val(x), next(next) {}
 };
-
-// TreeNode definition for tree problems
 struct TreeNode {
-    int val;
-    TreeNode *left;
-    TreeNode *right;
+    int val; TreeNode *left; TreeNode *right;
     TreeNode() : val(0), left(nullptr), right(nullptr) {}
     TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
     TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) {}
 };
-
-// Vector comparison helper
-template<typename T>
-bool compareVectors(const vector<T>& a, const vector<T>& b) {
-    if (a.size() != b.size()) return false;
-    for (size_t i = 0; i < a.size(); i++) {
-        if (a[i] != b[i]) return false;
-    }
-    return true;
+${code}
+static ListNode* cvToList(vector<int> values, int pos) {
+    vector<ListNode*> nodes;
+    for (int v : values) nodes.push_back(new ListNode(v));
+    for (size_t i = 1; i < nodes.size(); i++) nodes[i - 1]->next = nodes[i];
+    if (pos >= 0 && !nodes.empty()) nodes.back()->next = nodes[pos];
+    return nodes.empty() ? nullptr : nodes[0];
 }
-
-// Vector to string helper
-template<typename T>
-string vecToString(const vector<T>& vec) {
-    ostringstream oss;
-    oss << "[";
-    for(size_t i = 0; i < vec.size(); i++) {
-        if(i > 0) oss << ",";
-        if (typeid(T) == typeid(char)) {
-            oss << "'" << vec[i] << "'";
-        } else {
-            oss << vec[i];
-        }
-    }
-    oss << "]";
-    return oss.str();
+static string cvJson(bool v) { return v ? "true" : "false"; }
+static string cvJson(int v) { return to_string(v); }
+static string cvJson(long long v) { return to_string(v); }
+static string cvJson(double v) { ostringstream o; o << setprecision(10) << v; return o.str(); }
+static string cvJson(const string& v) {
+    string o = "\\"";
+    for (char c : v) { if (c == '"' || c == '\\\\') o += '\\\\'; if (c == '\\n') o += "\\\\n"; else o += c; }
+    return o + "\\"";
 }
-
-// Helper to build linked list from vector
-ListNode* buildList(const vector<int>& values) {
-    if (values.empty()) return nullptr;
-    ListNode* head = new ListNode(values[0]);
-    ListNode* current = head;
-    for (size_t i = 1; i < values.size(); i++) {
-        current->next = new ListNode(values[i]);
-        current = current->next;
-    }
-    return head;
+static string cvJson(char v) { return cvJson(string(1, v)); }
+static string cvJson(ListNode* n) {
+    string o = "[";
+    for (int i = 0; n && i < 10000; i++, n = n->next) o += (i ? "," : "") + to_string(n->val);
+    return o + "]";
 }
-
-// Helper to convert linked list to vector
-vector<int> listToVector(ListNode* head) {
-    vector<int> result;
-    while (head) {
-        result.push_back(head->val);
-        head = head->next;
-    }
-    return result;
+template <typename T> static string cvJson(const vector<T>& v) {
+    string o = "[";
+    for (size_t i = 0; i < v.size(); i++) o += (i ? "," : "") + cvJson((T)v[i]);
+    return o + "]";
 }
-
-// ===== USER CODE =====
-${cleanUserCode}
-// ===== END USER CODE =====
-
 int main() {
-    Solution sol;
-    int passed = 0;
-    int total = ${testCases.length};
-    
-    ${testCaseCode}
-    
-    cout << "PASS|" << passed << "|" << total << endl;
+${runs.join("\n")}
     return 0;
-}`;
+}
+`;
 }
 
-/**
- * Generate C wrapper code
- */
-export function generateCWrapper(userCode, functionSignature, testCases) {
-  const { functionName } = functionSignature;
+/* ------------------------------------ C ----------------------------------- */
 
-  // Remove any user-added includes to avoid duplication
-  const cleanUserCode = userCode
-    .replace(/#include\s*<stdio\.h>/g, '')
-    .replace(/#include\s*<stdlib\.h>/g, '')
-    .replace(/#include\s*<string\.h>/g, '')
-    .replace(/#include\s*<stdbool\.h>/g, '')
-    .trim();
+const C_TYPES = { int: "int", long: "long long", double: "double", bool: "bool", string: "char*", char: "char" };
 
-  const testCaseCode = testCases
-    .map((tc, idx) => {
-      const inputs = extractTestInputs(tc.input);
-      const args = inputs.map(inp => serializeCppValue(inp)).join(", ");
-      const expected = serializeCppValue(tc.expectedOutput);
-
-      return `
-    // Test ${idx + 1}
-    {
-        auto result = ${functionName}(${args});
-        if (result != ${expected}) {
-            printf("FAIL|${idx}|%d|%d\\n", ${expected}, result);
-            return 0;
+function c(code, sig, tests, mark) {
+  const runs = tests.map((test, i) => {
+    const args = argsOf(sig, test);
+    const passed = [];
+    const decl = args
+      .map((a) => {
+        passed.push(a.name);
+        if (isList(a.type)) {
+          return `int ${a.name}V[] = {${[...a.value, 0].join(", ")}}; struct ListNode* ${a.name} = cvToList(${a.name}V, ${a.value.length}, ${cyclePos(test)});`;
         }
-        passed++;
-    }`;
-    })
+        if (isArray(a.type)) {
+          passed.push(String(a.value.length));
+          // One spare element, because C has no zero-length arrays.
+          const spare = base(a.type) === "string" ? '""' : "0";
+          return `${C_TYPES[base(a.type)]} ${a.name}[] = {${[literals(a.type, a.value), spare].filter(Boolean).join(", ")}};`;
+        }
+        if (a.type === "string") return `char ${a.name}[] = ${str(a.value)};`;
+        return `${C_TYPES[a.type]} ${a.name} = ${literal(a.type, a.value)};`;
+      })
+      .join(" ");
+
+    const type = sig.returnType;
+    let run;
+    if (type === "void") {
+      const first = args[0];
+      run = `${sig.functionName}(${passed.join(", ")}); ${isArray(first.type) ? `cvArray_${base(first.type)}(cvArg0, ${first.value.length})` : `cvPrint_${first.type}(cvArg0)`};`;
+    } else if (isList(type)) {
+      run = `struct ListNode* cvOut = ${sig.functionName}(${passed.join(", ")}); cvPrintList(cvOut);`;
+    } else if (isArray(type)) {
+      run = `int cvSize = 0; ${C_TYPES[base(type)]}* cvOut = ${sig.functionName}(${[...passed, "&cvSize"].join(", ")}); cvArray_${base(type)}(cvOut, cvSize);`;
+    } else {
+      run = `${C_TYPES[type]} cvOut = ${sig.functionName}(${passed.join(", ")}); cvPrint_${type}(cvOut);`;
+    }
+    // The marker is printed after the call, so the learner's own output stays separate.
+    const [before, print] = [run.slice(0, run.lastIndexOf("; ") + 1), run.slice(run.lastIndexOf("; ") + 2)];
+    return `    { ${decl} ${before} printf("\\n%s", ${str(`${mark}${i}|`)}); ${print} printf("\\n"); fflush(stdout); }`;
+  });
+
+  const arrays = Object.keys(C_TYPES)
+    .map((t) => `static void cvArray_${t}(${C_TYPES[t]}* v, int n) { printf("["); for (int i = 0; v && i < n; i++) { if (i) printf(","); cvPrint_${t}(v[i]); } printf("]"); }`)
     .join("\n");
 
   return `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
-
-// ===== USER CODE =====
-${cleanUserCode}
-// ===== END USER CODE =====
-
-int main() {
-    int passed = 0;
-    int total = ${testCases.length};
-    
-    ${testCaseCode}
-    
-    printf("PASS|%d|%d\\n", passed, total);
+#include <limits.h>
+#include <math.h>
+#include <ctype.h>
+struct ListNode { int val; struct ListNode *next; };
+${code}
+static struct ListNode* cvToList(int* v, int n, int pos) {
+    struct ListNode *head = NULL, *tail = NULL, *loop = NULL;
+    for (int i = 0; i < n; i++) {
+        struct ListNode* node = malloc(sizeof *node);
+        node->val = v[i]; node->next = NULL;
+        if (tail) tail->next = node; else head = node;
+        tail = node;
+        if (i == pos) loop = node;
+    }
+    if (tail) tail->next = loop;
+    return head;
+}
+static void cvPrintList(struct ListNode* n) {
+    printf("[");
+    for (int i = 0; n && i < 10000; i++, n = n->next) printf(i ? ",%d" : "%d", n->val);
+    printf("]");
+}
+static void cvPrint_int(int v) { printf("%d", v); }
+static void cvPrint_long(long long v) { printf("%lld", v); }
+static void cvPrint_double(double v) { printf("%.10g", v); }
+static void cvPrint_bool(bool v) { printf(v ? "true" : "false"); }
+static void cvPrint_string(char* v) {
+    if (!v) { printf("null"); return; }
+    putchar('"');
+    for (; *v; v++) { if (*v == '"' || *v == '\\\\') putchar('\\\\'); if (*v == '\\n') printf("\\\\n"); else putchar(*v); }
+    putchar('"');
+}
+static void cvPrint_char(char v) { char s[2] = {v, 0}; cvPrint_string(s); }
+${arrays}
+int main(void) {
+${runs.join("\n")}
     return 0;
-}`;
+}
+`;
 }
 
-/**
- * Generate Python wrapper code
- */
-export function generatePythonWrapper(userCode, functionSignature, testCases) {
-  const { functionName } = functionSignature;
+/* ---------------------------------- Java ---------------------------------- */
 
-  // Remove any duplicate imports
-  const cleanUserCode = userCode
-    .replace(/^import\s+json\s*$/gm, '')
-    .replace(/^import\s+sys\s*$/gm, '')
-    .replace(/^from\s+typing\s+import.*/gm, '')
-    .trim();
+const JAVA_TYPES = { int: "int", long: "long", double: "double", bool: "boolean", string: "String", char: "char" };
 
-  const testCaseCode = testCases
-    .map((tc, idx) => {
-      const inputs = extractTestInputs(tc.input);
-      const args = inputs.map(inp => serializePythonValue(inp)).join(", ");
-      const expected = serializePythonValue(tc.expectedOutput);
-
-      return `
-    # Test ${idx + 1}
-    result = sol.${functionName}(${args})
-    expected = ${expected}
-    if result != expected:
-        print(f"FAIL|${idx}|{expected}|{result}")
-        return
-    passed += 1`;
+function java(code, sig, tests, mark) {
+  // Imports must come first in the file, and only one class per file may be public.
+  const imports = [];
+  const body = code
+    .replace(/^\s*import\s+[\w.*\s]+;\s*$/gm, (line) => {
+      imports.push(line.trim());
+      return "";
     })
-    .join("\n");
+    .replace(/\bpublic\s+(?=(final\s+)?class\b)/g, "");
 
-  return `import json
-import sys
-from typing import List, Optional
-
-# ===== USER CODE =====
-${cleanUserCode}
-# ===== END USER CODE =====
-
-def main():
-    sol = Solution()
-    passed = 0
-    total = ${testCases.length}
-    
-    ${testCaseCode}
-    
-    print(f"PASS|{passed}|{total}")
-
-if __name__ == "__main__":
-    main()`;
-}
-
-/**
- * Generate Java wrapper code
- */
-export function generateJavaWrapper(userCode, functionSignature, testCases) {
-  const { functionName } = functionSignature;
-
-  // Remove any duplicate imports
-  const cleanUserCode = userCode
-    .replace(/^import\s+java\.util\.\*;$/gm, '')
-    .replace(/^import\s+java\.util\.stream\.\*;$/gm, '')
-    .trim();
-
-  const testCaseCode = testCases
-    .map((tc, idx) => {
-      const inputs = extractTestInputs(tc.input);
-      const args = inputs.map(inp => serializeJavaValue(inp)).join(", ");
-      const expected = serializeJavaValue(tc.expectedOutput);
-
-      return `
-        // Test ${idx + 1}
-        {
-            var result = sol.${functionName}(${args});
-            var expected = ${expected};
-            if (!compareResults(result, expected)) {
-                System.out.println("FAIL|${idx}|" + stringify(expected) + "|" + stringify(result));
-                return;
-            }
-            passed++;
-        }`;
-    })
-    .join("\n");
+  const runs = tests.map((test, i) => {
+    const args = argsOf(sig, test);
+    const decl = args
+      .map((a) => {
+        if (isList(a.type)) return `ListNode ${a.name} = toList(new int[]{${a.value.join(", ")}}, ${cyclePos(test)});`;
+        const type = JAVA_TYPES[base(a.type)];
+        return isArray(a.type)
+          ? `${type}[] ${a.name} = new ${type}[]{${literals(a.type, a.value)}};`
+          : `${type} ${a.name} = ${literal(a.type, a.value)}${a.type === "long" ? "L" : ""};`;
+      })
+      .join(" ");
+    const call = `new Solution().${sig.functionName}(${args.map((a) => a.name).join(", ")})`;
+    const run = sig.returnType === "void" ? `${call}; Object out = cvArg0;` : `Object out = ${call};`;
+    const value = isList(sig.returnType) ? "fromList((ListNode) out)" : "json(out)";
+    return `        { ${decl} ${run} System.out.println("\\n" + ${str(`${mark}${i}|`)} + ${value}); }`;
+  });
 
   return `import java.util.*;
+import java.util.function.*;
 import java.util.stream.*;
-
-// ===== USER CODE =====
-${cleanUserCode}
-// ===== END USER CODE =====
-
+${imports.join("\n")}
+class ListNode {
+    int val; ListNode next;
+    ListNode() {}
+    ListNode(int val) { this.val = val; }
+    ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+}
+${body}
 class Main {
-    static <T> boolean compareResults(T a, T b) {
-        if (a == null && b == null) return true;
-        if (a == null || b == null) return false;
-        
-        if (a instanceof int[] && b instanceof int[]) {
-            return Arrays.equals((int[])a, (int[])b);
-        }
-        if (a instanceof String[] && b instanceof String[]) {
-            return Arrays.equals((String[])a, (String[])b);
-        }
-        if (a instanceof List && b instanceof List) {
-            return a.equals(b);
-        }
-        
-        return a.equals(b);
+    static ListNode toList(int[] values, int pos) {
+        ListNode[] nodes = new ListNode[values.length];
+        for (int i = 0; i < values.length; i++) nodes[i] = new ListNode(values[i]);
+        for (int i = 1; i < values.length; i++) nodes[i - 1].next = nodes[i];
+        if (pos >= 0 && values.length > 0) nodes[values.length - 1].next = nodes[pos];
+        return values.length == 0 ? null : nodes[0];
     }
-    
-    static <T> String stringify(T obj) {
-        if (obj instanceof int[]) {
-            return Arrays.toString((int[])obj);
-        }
-        if (obj instanceof String[]) {
-            return Arrays.toString((String[])obj);
-        }
-        if (obj instanceof List) {
-            return obj.toString();
-        }
-        return String.valueOf(obj);
+    static String fromList(ListNode n) {
+        StringJoiner out = new StringJoiner(",", "[", "]");
+        for (int i = 0; n != null && i < 10000; i++, n = n.next) out.add(String.valueOf(n.val));
+        return out.toString();
     }
-    
+    static String json(Object o) {
+        if (o == null) return "null";
+        if (o instanceof String || o instanceof Character)
+            return "\\"" + o.toString().replace("\\\\", "\\\\\\\\").replace("\\"", "\\\\\\"").replace("\\n", "\\\\n") + "\\"";
+        if (o.getClass().isArray()) {
+            StringJoiner out = new StringJoiner(",", "[", "]");
+            for (int i = 0; i < java.lang.reflect.Array.getLength(o); i++) out.add(json(java.lang.reflect.Array.get(o, i)));
+            return out.toString();
+        }
+        if (o instanceof Collection) {
+            StringJoiner out = new StringJoiner(",", "[", "]");
+            for (Object x : (Collection<?>) o) out.add(json(x));
+            return out.toString();
+        }
+        return String.valueOf(o);
+    }
     public static void main(String[] args) {
-        Solution sol = new Solution();
-        int passed = 0;
-        int total = ${testCases.length};
-        
-        ${testCaseCode}
-        
-        System.out.println("PASS|" + passed + "|" + total);
+${runs.join("\n")}
     }
-}`;
+}
+`;
 }
 
-/**
- * Generate JavaScript wrapper code
- */
-export function generateJavaScriptWrapper(userCode, functionSignature, testCases) {
-  const { functionName } = functionSignature;
+const GENERATORS = { javascript, python, cpp, c, java };
 
-  const testCaseCode = testCases
-    .map((tc, idx) => {
-      const inputs = extractTestInputs(tc.input);
-      const args = inputs.map(inp => JSON.stringify(inp)).join(", ");
-      const expected = JSON.stringify(tc.expectedOutput);
-
-      return `
-    // Test ${idx + 1}
-    {
-        const result = ${functionName}(${args});
-        const expected = ${expected};
-        if (!deepEqual(result, expected)) {
-            console.log(\`FAIL|${idx}|\${JSON.stringify(expected)}|\${JSON.stringify(result)}\`);
-            return;
-        }
-        passed++;
-    }`;
-    })
-    .join("\n");
-
-  return `// Deep equality check
-function deepEqual(a, b) {
-    if (a === b) return true;
-    if (a == null || b == null) return false;
-    if (typeof a !== typeof b) return false;
-    
-    if (Array.isArray(a) && Array.isArray(b)) {
-        if (a.length !== b.length) return false;
-        return a.every((val, idx) => deepEqual(val, b[idx]));
-    }
-    
-    if (typeof a === 'object' && typeof b === 'object') {
-        const keysA = Object.keys(a);
-        const keysB = Object.keys(b);
-        if (keysA.length !== keysB.length) return false;
-        return keysA.every(key => deepEqual(a[key], b[key]));
-    }
-    
-    return false;
+export function generateProgram(language, code, signature, tests, mark) {
+  const generate = GENERATORS[language];
+  if (!generate) throw new Error(`Unsupported language: ${language}`);
+  return generate(code, signature, tests, mark);
 }
 
-// ===== USER CODE =====
-${userCode}
-// ===== END USER CODE =====
+/* --------------------------------- Grading -------------------------------- */
 
-(function main() {
-    let passed = 0;
-    const total = ${testCases.length};
-    
-    ${testCaseCode}
-    
-    console.log(\`PASS|\${passed}|\${total}\`);
-})();`;
-}
+const same = (a, b) => {
+  if (typeof a === "number" && typeof b === "number") return a === b || Math.abs(a - b) < 1e-6;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  return a === b;
+};
 
-/**
- * Main wrapper generator - routes to language-specific generator
- */
-export function generateCodeWrapper(language, userCode, functionSignature, testCases) {
-  switch (language) {
-    case "cpp":
-      return generateCppWrapper(userCode, functionSignature, testCases);
-    case "c":
-      return generateCWrapper(userCode, functionSignature, testCases);
-    case "python":
-      return generatePythonWrapper(userCode, functionSignature, testCases);
-    case "java":
-      return generateJavaWrapper(userCode, functionSignature, testCases);
-    case "javascript":
-      return generateJavaScriptWrapper(userCode, functionSignature, testCases);
-    default:
-      throw new Error(`Unsupported language: ${language}`);
-  }
-}
-
-/**
- * Parse execution output to determine verdict
- */
-export function parseExecutionOutput(stdout, testCases) {
-  const lines = stdout.trim().split("\n");
-  const lastLine = lines[lines.length - 1] || "";
-
-  // Extract individual test case results from TEST| lines
-  const testCaseResults = [];
-  for (const line of lines) {
-    if (line.startsWith("TEST|")) {
-      const parts = line.split("|");
-      const idx = parseInt(parts[1]);
-      const status = parts[2]; // PASS or FAIL
-      const input = parts[3];
-      const expected = parts[4];
-      const actual = parts[5];
-
-      testCaseResults.push({
-        passed: status === "PASS",
-        input: input,
-        expected: expected,
-        actual: actual
-      });
+/** Compares the printed results with the expected ones, test by test. */
+export function gradeOutput(output, tests, mark) {
+  const actual = new Map();
+  for (const line of output.split("\n")) {
+    if (!line.startsWith(mark)) continue;
+    const rest = line.slice(mark.length);
+    const bar = rest.indexOf("|");
+    try {
+      actual.set(Number(rest.slice(0, bar)), JSON.parse(rest.slice(bar + 1)));
+    } catch {
+      // A cut-off line counts as "no result".
     }
   }
 
-  // Format: "PASS|5|5" or "FAIL|2|expected|actual"
-  if (lastLine.startsWith("PASS|")) {
-    const parts = lastLine.split("|");
-    const passed = parseInt(parts[1]);
-    const total = parseInt(parts[2]);
-
-    return {
-      status: "Accepted",
-      passedCount: passed,
-      totalCount: total,
-      failedTestIndex: null,
-      expectedOutput: null,
-      actualOutput: null,
-      errorMessage: null,
-      testCaseResults: testCaseResults,
-    };
-  }
-
-  if (lastLine.startsWith("FAIL|")) {
-    const parts = lastLine.split("|");
-    const failedIdx = parseInt(parts[1]);
-    const expected = parts[2];
-    const actual = parts[3];
-
-    return {
-      status: "Wrong Answer",
-      passedCount: failedIdx,
-      totalCount: testCases ? testCases.length : -1,
-      failedTestIndex: failedIdx,
-      expectedOutput: expected,
-      actualOutput: actual,
-      errorMessage: `Test case ${failedIdx + 1} failed`,
-      testCaseResults: testCaseResults,
-    };
-  }
-
-  // Unknown output format
-  return {
-    status: "Runtime Error",
-    passedCount: 0,
-    totalCount: testCases ? testCases.length : -1,
-    failedTestIndex: 0,
-    expectedOutput: null,
-    actualOutput: null,
-    errorMessage: "Unexpected output format",
-    testCaseResults: testCaseResults,
-  };
+  return tests.map((test, i) => ({
+    ran: actual.has(i),
+    passed: actual.has(i) && same(actual.get(i), test.expectedOutput),
+    input: JSON.stringify(test.input),
+    expected: JSON.stringify(test.expectedOutput),
+    actual: actual.has(i) ? JSON.stringify(actual.get(i)) : null,
+  }));
 }

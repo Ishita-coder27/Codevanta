@@ -14,13 +14,17 @@ import problemRoutes from "./routes/problemRoutes.js";
 import submissionRoutes from "./routes/submissionRoutes.js";
 import recordingRoutes from "./routes/recordingRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import { canEditDocument } from "./lib/sessionAccess.js";
 
 const app = express();
 
 const __dirname = path.resolve();
 
 // middleware
-app.use(express.json());
+app.set("trust proxy", 1); // Render sits in front: needed for per-visitor rate limits
+// The raw body is kept so that webhook signatures can be checked.
+app.use(express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } }));
 // credentials:true meaning?? => server allows a browser to include cookies on request
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 app.use(clerkMiddleware()); // this adds auth field to request object: req.auth()
@@ -32,6 +36,7 @@ app.use("/api/problems", problemRoutes);
 app.use("/api/submissions", submissionRoutes);
 app.use("/api/recordings", recordingRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/auth", authRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({ msg: "api is up and running" });
@@ -52,7 +57,7 @@ const startServer = async () => {
     const httpServer = app.listen(ENV.PORT, () => console.log("Server is running on port:", ENV.PORT));
     
     // Start Y.js WebSocket server integrated with Express
-    startYjsServer(httpServer);
+    startYjsServer(httpServer, { authorize: canEditDocument });
   } catch (error) {
     console.error(" Error starting the server", error);
   }

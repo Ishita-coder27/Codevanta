@@ -119,7 +119,7 @@ export async function startRecording(req, res) {
  */
 export async function stopRecording(req, res) {
   try {
-    const { recordingId, callId } = req.body;
+    const { recordingId } = req.body;
 
     // Update recording to processing status
     const recording = await Recording.findById(recordingId);
@@ -127,13 +127,17 @@ export async function stopRecording(req, res) {
       return res.status(404).json({ message: "Recording not found" });
     }
 
+    if (recording.host.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Only host can stop recording" });
+    }
+
     recording.endedAt = new Date();
     recording.status = "processing";
     
     // Try to get recording URL from Stream immediately
     try {
-      const call = streamClient.video.call("default", callId);
-      const recordings = await call.queryRecordings();
+      const call = streamClient.video.call("default", recording.callId);
+      const recordings = await call.listRecordings();
 
       if (recordings.recordings && recordings.recordings.length > 0) {
         const latestRecording = recordings.recordings[recordings.recordings.length - 1];
@@ -268,7 +272,13 @@ export async function refreshRecording(req, res) {
  */
 export async function recordingWebhook(req, res) {
   try {
-    const { type, call_cid, recording } = req.body;
+    // Only Stream knows the API secret, so a valid signature proves it sent this.
+    const signature = req.headers["x-signature"];
+    if (!signature || !req.rawBody || !streamClient.verifyWebhook(req.rawBody, String(signature))) {
+      return res.status(401).json({ message: "Invalid signature" });
+    }
+
+    const { type, call_cid, call_recording: recording } = req.body;
 
     if (type === "call.recording_ready") {
       // Extract callId from call_cid (format: "default:session_...")
@@ -276,7 +286,7 @@ export async function recordingWebhook(req, res) {
 
       // Update recording status to ready
       await Recording.findOneAndUpdate(
-        { callId, status: "processing" },
+        { callId, status: { $in: ["recording", "processing"] } },
         {
           recordingUrl: recording.url,
           downloadUrl: recording.url,

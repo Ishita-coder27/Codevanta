@@ -8,7 +8,8 @@ import {
   getUserSubmissions,
   getRecentSubmissions,
 } from "../controllers/problemController.js";
-import { protectRoute, optionalAuth } from "../middleware/protectRoute.js";
+import { protectRoute } from "../middleware/protectRoute.js";
+import { runLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
@@ -17,11 +18,9 @@ router.get("/stats", getProblemsStats); // Must be before /:slug to avoid confli
 router.get("/", getProblems);
 router.get("/:slug", getProblemBySlug);
 
-// Routes that work with or without auth
-router.post("/:slug/run", optionalAuth, runCode);
-router.post("/:slug/submit", optionalAuth, submitCode);
-
 // Protected routes
+router.post("/:slug/run", protectRoute, runLimiter, runCode);
+router.post("/:slug/submit", protectRoute, runLimiter, submitCode);
 router.get("/:slug/submissions", protectRoute, getUserSubmissions);
 
 export default router;
