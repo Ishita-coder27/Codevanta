@@ -18,6 +18,8 @@ import { getDifficultyBadgeClass } from "../lib/utils";
 import Editor from "@monaco-editor/react";
 import { useUser, UserButton } from "@clerk/clerk-react";
 import SubmissionsPanel from "../components/SubmissionsPanel";
+import RunButtons from "../components/RunButtons";
+import { useCodeRunner } from "../hooks/useCodeRunner";
 
 function ProblemPage() {
   const { slug } = useParams();
@@ -28,9 +30,9 @@ function ProblemPage() {
   const [loading, setLoading] = useState(true);
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [code, setCode] = useState("");
-  const [output, setOutput] = useState(null);
   const [activeTab, setActiveTab] = useState("description");
   const [submissions, setSubmissions] = useState([]);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [expandedExample, setExpandedExample] = useState(-1); // -1 means all collapsed
 
   // Language configuration
@@ -72,12 +74,17 @@ function ProblemPage() {
 
   const fetchSubmissions = async () => {
     try {
+      setLoadingSubmissions(true);
       const response = await axiosInstance.get(`/problems/${slug}/submissions`);
       setSubmissions(response.data.submissions || []);
     } catch (error) {
-      console.log("Not authenticated or no submissions");
+      console.error("Error fetching submissions:", error.message);
+    } finally {
+      setLoadingSubmissions(false);
     }
   };
+
+  const { output, setOutput, running, execute } = useCodeRunner(slug, { onSubmitted: fetchSubmissions });
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -311,7 +318,10 @@ function ProblemPage() {
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
                 <select
                   value={selectedLanguage}
-                  onChange={(e) => setSelectedLanguage(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedLanguage(e.target.value);
+                    setOutput(null);
+                  }}
                   className="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-900 bg-white hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   {Object.entries(LANGUAGE_CONFIG).map(([key, config]) => (
@@ -320,6 +330,11 @@ function ProblemPage() {
                     </option>
                   ))}
                 </select>
+                <RunButtons
+                  running={running}
+                  onRun={() => execute("run", selectedLanguage, code)}
+                  onSubmit={() => execute("submit", selectedLanguage, code)}
+                />
               </div>
 
               {/* Code Editor & Output - Vertically Resizable */}
@@ -348,6 +363,11 @@ function ProblemPage() {
                 {/* Test Cases & Output - Resizable */}
                 <Panel defaultSize={30} minSize={15} maxSize={60}>
                   <div className="h-full border-t border-slate-200 bg-slate-50 overflow-y-auto p-4">
+                    {!output && (
+                      <p className="text-sm text-slate-500">
+                        {running ? "Running your code..." : "Press Run to try the example tests, or Submit to check every test."}
+                      </p>
+                    )}
                     {output && (
                       <div className="space-y-3">
                         {/* Status */}
@@ -435,7 +455,7 @@ function ProblemPage() {
                                 </div>
 
                                 {/* Actual Output (if failed) */}
-                                {!testResult.passed && testResult.actual !== undefined && (
+                                {!testResult.passed && testResult.actual != null && (
                                   <div>
                                     <div className="text-xs font-semibold text-slate-700 mb-1">
                                       Your Output:

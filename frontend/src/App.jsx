@@ -13,6 +13,7 @@ import SettingsPage from "./pages/SettingsPage";
 import LiveSessionsPage from "./pages/LiveSessionsPage";
 import HistoryPage from "./pages/HistoryPage";
 import RecordingsPage from "./pages/RecordingsPage";
+import AcadenceSignInPage from "./pages/AcadenceSignInPage";
 
 function App() {
   const { isSignedIn, isLoaded } = useUser();
@@ -37,6 +38,7 @@ function App() {
       <Routes>
         {/* Landing page - accessible to both authenticated and unauthenticated users */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/sso" element={<AcadenceSignInPage />} />
         
         <Route path="/dashboard" element={isSignedIn ? <DashboardPage /> : <Navigate to={"/"} />} />
 

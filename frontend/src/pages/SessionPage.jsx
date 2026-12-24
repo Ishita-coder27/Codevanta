@@ -11,6 +11,7 @@ import ProblemDescription from "../components/ProblemDescription";
 import PageHeader from "../components/PageHeader";
 import axiosInstance from "../lib/axios";
 import SubmissionsPanel from "../components/SubmissionsPanel";
+import { useCodeRunner } from "../hooks/useCodeRunner";
 import toast from "react-hot-toast";
 
 import useStreamClient from "../hooks/useStreamClient";
@@ -22,7 +23,6 @@ function SessionPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useUser();
-  const [output, setOutput] = useState(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [problemData, setProblemData] = useState(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
@@ -61,6 +61,10 @@ function SessionPage() {
       setLoadingSubmissions(false);
     }
   };
+
+  const { output, setOutput, running, execute } = useCodeRunner(problemData?.slug, {
+    onSubmitted: () => fetchSubmissions(problemData?.slug),
+  });
 
   // Fetch user preferences on mount
   useEffect(() => {
@@ -113,13 +117,14 @@ function SessionPage() {
 
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [code, setCode] = useState("");
+  const [editorReset, setEditorReset] = useState(0);
   const [activeTab, setActiveTab] = useState("description");
 
   // Update code when problem data loads
   useEffect(() => {
-    if (problemData?.starterCode?.[selectedLanguage]) {
-      setCode(problemData.starterCode[selectedLanguage]);
-    }
+    // The session may already have code in it: only fill in an empty editor.
+    const starter = problemData?.starterCode?.[selectedLanguage];
+    if (starter) setCode((current) => (current?.trim() ? current : starter));
   }, [problemData, selectedLanguage]);
 
   // auto-join session if user is not already a participant and not the host
@@ -145,6 +150,7 @@ function SessionPage() {
     // use problem-specific starter code
     const starterCode = problemData?.starterCode?.[newLang] || "";
     setCode(starterCode);
+    setEditorReset((n) => n + 1);
     setOutput(null);
   };
 
@@ -187,7 +193,6 @@ function SessionPage() {
       if (recordingId) {
         await axiosInstance.post("/recordings/stop", {
           recordingId,
-          callId: call.id,
         });
         toast.success("✅ Recording stopped! Check 'Recorded Sessions' in a few moments.");
       }
@@ -343,19 +348,26 @@ function SessionPage() {
                       selectedLanguage={selectedLanguage}
                       code={code}
                       onLanguageChange={handleLanguageChange}
+                      onSharedLanguage={setSelectedLanguage}
                       onCodeChange={(value) => setCode(value)}
                       sessionId={id}
                       userId={user?.id}
                       userName={user?.fullName || user?.firstName || "Anonymous"}
                       allowRemoteEditing={allowRemoteEditing}
                       onToggleRemoteEditing={handleToggleRemoteEditing}
+                      canSeed={isHost}
+                      resetKey={editorReset}
+                      running={running}
+                      canRun={!!problemData}
+                      onRun={() => execute("run", selectedLanguage, code)}
+                      onSubmit={() => execute("submit", selectedLanguage, code)}
                     />
                   </Panel>
 
                   <PanelResizeHandle className="h-1.5 bg-slate-200 hover:bg-orange-400 transition-colors cursor-row-resize" />
 
                   <Panel defaultSize={30} minSize={10}>
-                    <OutputPanel output={output} />
+                    <OutputPanel output={output} isRunning={!!running} />
                   </Panel>
                 </PanelGroup>
               </Panel>

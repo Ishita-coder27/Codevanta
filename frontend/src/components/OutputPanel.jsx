@@ -8,7 +8,7 @@ function OutputPanel({ output, testResults, isRunning }) {
   const status = data?.status;
   const passedCount = data?.passed || data?.passedCount || 0;
   const totalCount = data?.total || data?.totalCount || 0;
-  const results = data?.results || [];
+  const results = data?.testCaseResults || data?.results || [];
   const errorMessage = data?.errorMessage || data?.error;
   const runtime = data?.runtime;
   const simpleOutput = data?.output;
@@ -70,15 +70,15 @@ function OutputPanel({ output, testResults, isRunning }) {
                     <h4 className="text-sm font-semibold text-slate-700">Failed at Test Case {failedTestIndex + 1}</h4>
                     <div>
                       <span className="text-xs font-medium text-slate-600">Input:</span>
-                      <pre className="mt-1 p-2 bg-white rounded text-xs text-slate-800">{JSON.stringify(failedTest.input)}</pre>
+                      <pre className="mt-1 p-2 bg-white rounded text-xs text-slate-800">{failedTest.input}</pre>
                     </div>
                     <div>
                       <span className="text-xs font-medium text-slate-600">Expected:</span>
-                      <pre className="mt-1 p-2 bg-white rounded text-xs text-slate-800">{JSON.stringify(failedTest.expected)}</pre>
+                      <pre className="mt-1 p-2 bg-white rounded text-xs text-slate-800">{failedTest.expected}</pre>
                     </div>
                     <div>
                       <span className="text-xs font-medium text-slate-600">Your Output:</span>
-                      <pre className="mt-1 p-2 bg-red-100 rounded text-xs text-red-800">{JSON.stringify(failedTest.actual)}</pre>
+                      <pre className="mt-1 p-2 bg-red-100 rounded text-xs text-red-800">{failedTest.actual ?? "No result"}</pre>
                     </div>
                   </div>
                 ) : null}
@@ -117,7 +117,11 @@ function OutputPanel({ output, testResults, isRunning }) {
               <pre className="text-sm text-slate-700 font-mono bg-white p-3 rounded overflow-x-auto whitespace-pre-wrap">{simpleOutput}</pre>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <p className="text-sm text-slate-500">
+            {isRunning ? "Running your code..." : "Press Run to try the example tests, or Submit to check every test."}
+          </p>
+        )}
       </div>
     </div>
   );

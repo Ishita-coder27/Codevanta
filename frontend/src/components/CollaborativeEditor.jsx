@@ -1,10 +1,23 @@
 import { useEffect, useRef } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import Editor from "@monaco-editor/react";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { MonacoBinding } from "y-monaco";
 import { forkFromShared, mergeIntoShared } from "../lib/soloModeSync";
 import "./collaborative-cursor.css";
+
+/**
+ * Connects the editor to a shared text. Shared positions count a line break as one
+ * character, but on Windows the editor uses two (\r\n), which would put everyone's
+ * edits in the wrong place. So the editor is switched to \n before it is connected.
+ */
+const bindEditor = (monaco, editor, text, awareness) => {
+  const model = editor.getModel();
+  model.setValue(text.toString());
+  model.setEOL(monaco.editor.EndOfLineSequence.LF);
+  return new MonacoBinding(text, model, new Set([editor]), awareness);
+};
 
 const CollaborativeEditor = ({
   language = "javascript",
@@ -14,15 +27,25 @@ const CollaborativeEditor = ({
   userId,
   userName,
   allowRemoteEditing = true,
+  canSeed = false, // only one person (the host) puts in the starter code, or it would appear twice
+  resetKey = 0, // changes when the editor should be replaced with `value`
+  languageKey, // shared with the code, so everyone runs it as the same language
+  onSharedLanguage,
   ...editorProps
 }) => {
+  const { getToken } = useAuth();
   const editorRef = useRef(null);
+  const monacoRef = useRef(null);
   const providerRef = useRef(null);
   const bindingRef = useRef(null);
   const ydocRef = useRef(null);
   const yTextRef = useRef(null);
   const isSyncedRef = useRef(false);
   const lastValueRef = useRef(null);
+  const onSharedLanguageRef = useRef(onSharedLanguage);
+  onSharedLanguageRef.current = onSharedLanguage;
+  const seedRef = useRef("");
+  seedRef.current = canSeed ? value : "";
   
   // Track mode state
   const isSoloModeRef = useRef(!allowRemoteEditing);
@@ -35,6 +58,7 @@ const CollaborativeEditor = ({
 
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
 
     // If no sessionId, use regular editor without collaboration
     if (!sessionId) {
@@ -42,8 +66,6 @@ const CollaborativeEditor = ({
     }
 
     try {
-      const model = editorRef.current.getModel();
-      
       // ============================================
       // SHARED DOCUMENT (connected to WebSocket)
       // ============================================
@@ -70,8 +92,19 @@ const CollaborativeEditor = ({
         wsUrl = `${wsProtocol}//${window.location.hostname}/yjs`;
       }
       
-      const provider = new WebsocketProvider(wsUrl, `session-${sessionId}`, ydoc);
+      const provider = new WebsocketProvider(wsUrl, `session-${sessionId}`, ydoc, { connect: false });
       providerRef.current = provider;
+
+      // The server checks who is connecting. Login tokens only last a minute,
+      // so each reconnect needs a fresh one.
+      const refreshToken = async () => {
+        const token = await getToken().catch(() => null);
+        if (token) provider.params = { token };
+      };
+      provider.on("connection-close", refreshToken);
+      refreshToken().then(() => {
+        if (providerRef.current === provider) provider.connect();
+      });
 
       // Set user awareness information
       provider.awareness.setLocalStateField("user", {
@@ -97,22 +130,12 @@ const CollaborativeEditor = ({
       
       if (allowRemoteEditing) {
         // LIVE MODE: Bind editor to shared document
-        const binding = new MonacoBinding(
-          yText,
-          model,
-          new Set([editor]),
-          provider.awareness
-        );
+        const binding = bindEditor(monacoRef.current, editor, yText, provider.awareness);
         bindingRef.current = binding;
         console.log("🟢 Starting in Live mode");
       } else {
         // SOLO MODE: Bind editor to local document
-        const localBinding = new MonacoBinding(
-          localText,
-          model,
-          new Set([editor]),
-          null // No awareness = no remote cursors
-        );
+        const localBinding = bindEditor(monacoRef.current, editor, localText, null);
         localBindingRef.current = localBinding;
         
         // Setup one-way sync: local -> shared
@@ -137,6 +160,14 @@ const CollaborativeEditor = ({
         onChange(nextValue);
       });
 
+      const shared = ydoc.getMap("session");
+      shared.observe((_event, transaction) => {
+        const language = shared.get("language");
+        if (!transaction.local && !isSoloModeRef.current && language) {
+          onSharedLanguageRef.current?.(language);
+        }
+      });
+
       provider.on("status", (event) => {
         console.log("Y.js WebSocket status:", event.status);
       });
@@ -145,11 +176,9 @@ const CollaborativeEditor = ({
         if (!isSynced || isSyncedRef.current) return;
         isSyncedRef.current = true;
 
-        const sharedContent = yText.toString();
-
-        if (!sharedContent && value) {
+        if (!yText.length && seedRef.current) {
           ydoc.transact(() => {
-            yText.insert(0, value);
+            yText.insert(0, seedRef.current);
           }, "init");
         }
 
@@ -192,6 +221,7 @@ const CollaborativeEditor = ({
       }
       if (providerRef.current) {
         providerRef.current.destroy();
+        providerRef.current = null;
       }
       if (ydocRef.current) {
         ydocRef.current.destroy();
@@ -232,8 +262,6 @@ const CollaborativeEditor = ({
     }
     
     isSoloModeRef.current = isNowInSoloMode;
-    const model = editor.getModel();
-
     if (isNowInSoloMode) {
       // ============================================
       // SWITCHING TO SOLO MODE
@@ -254,12 +282,7 @@ const CollaborativeEditor = ({
       forkFromShared(localDoc, ydoc, "fork-from-shared");
 
       // Create local binding
-      const localBinding = new MonacoBinding(
-        localText,
-        model,
-        new Set([editor]),
-        null
-      );
+      const localBinding = bindEditor(monacoRef.current, editor, localText, null);
       localBindingRef.current = localBinding;
 
       // Setup one-way sync: local -> shared
@@ -294,16 +317,31 @@ const CollaborativeEditor = ({
       mergeIntoShared(ydoc, localDoc, "mode-switch");
       
       // Create shared binding
-      const binding = new MonacoBinding(
-        yText,
-        model,
-        new Set([editor]),
-        provider.awareness
-      );
+      const binding = bindEditor(monacoRef.current, editor, yText, provider.awareness);
       bindingRef.current = binding;
     }
 
   }, [allowRemoteEditing, sessionId, userId, userName]);
+
+  // The starter code often loads after the editor has connected.
+  useEffect(() => {
+    const yText = yTextRef.current;
+    if (!canSeed || !value || !isSyncedRef.current || !yText || yText.length) return;
+    yText.insert(0, value);
+    forkFromShared(localDocRef.current, ydocRef.current, "fork-init");
+  }, [canSeed, value]);
+
+  // Picking another language replaces the code with that language's starter.
+  useEffect(() => {
+    if (!resetKey || !yTextRef.current) return;
+    const text = isSoloModeRef.current ? localTextRef.current : yTextRef.current;
+    text.doc.transact(() => {
+      text.delete(0, text.length);
+      text.insert(0, value);
+      text.doc.getMap("session").set("language", languageKey);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
 
   const editorValueProps = sessionId ? { defaultValue: value } : { value };
 

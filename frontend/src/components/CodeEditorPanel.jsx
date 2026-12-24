@@ -1,5 +1,6 @@
 import Editor from "@monaco-editor/react";
 import CollaborativeEditor from "./CollaborativeEditor";
+import RunButtons from "./RunButtons";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 const LANGUAGE_CONFIG = {
@@ -14,12 +15,19 @@ function CodeEditorPanel({
   selectedLanguage,
   code,
   onLanguageChange,
+  onSharedLanguage,
   onCodeChange,
   sessionId,
   userId,
   userName,
   allowRemoteEditing,
   onToggleRemoteEditing,
+  canSeed,
+  resetKey,
+  running,
+  canRun,
+  onRun,
+  onSubmit,
 }) {
   return (
     <div className="h-full flex flex-col bg-white relative group">
@@ -43,6 +51,7 @@ function CodeEditorPanel({
         </div>
 
         <div className="flex gap-2">
+          <RunButtons running={running} disabled={!canRun} onRun={onRun} onSubmit={onSubmit} />
           {/* Toggle Remote Editing Button */}
           <button
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-2 ${
@@ -78,6 +87,10 @@ function CodeEditorPanel({
           userId={userId}
           userName={userName}
           allowRemoteEditing={allowRemoteEditing}
+          canSeed={canSeed}
+          resetKey={resetKey}
+          languageKey={selectedLanguage}
+          onSharedLanguage={onSharedLanguage}
           theme="light"
           options={{
             fontSize: 14,
