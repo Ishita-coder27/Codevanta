@@ -30,19 +30,19 @@ function CodeEditorPanel({
   onSubmit,
 }) {
   return (
-    <div className="h-full flex flex-col bg-white relative group">
+    <div className="h-full flex flex-col bg-surface relative group">
       {/* Editor Header / Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-200 bg-slate-50">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-line bg-page">
         <div className="flex items-center gap-3">
           {/* Language Selector */}
           <div className="relative">
             <select
-              className="bg-white px-3 py-1.5 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg focus:outline-none cursor-pointer hover:text-slate-900 transition-colors"
+              className="bg-surface px-3 py-1.5 text-sm font-medium text-fg border border-line rounded-lg focus:outline-none cursor-pointer hover:text-fg transition-colors"
               value={selectedLanguage}
               onChange={onLanguageChange}
             >
               {Object.entries(LANGUAGE_CONFIG).map(([key, lang]) => (
-                <option key={key} value={key} className="bg-white text-slate-900">
+                <option key={key} value={key} className="bg-surface text-fg">
                   {lang.name}
                 </option>
               ))}
@@ -56,8 +56,8 @@ function CodeEditorPanel({
           <button
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-2 ${
               allowRemoteEditing
-                ? "bg-blue-600 text-white hover:bg-blue-700"
-                : "bg-slate-300 text-slate-700 hover:bg-slate-400"
+                ? "bg-accent text-ink hover:bg-accent"
+                : "bg-raised text-fg hover:bg-raised"
             }`}
             onClick={onToggleRemoteEditing}
             title={allowRemoteEditing ? "Live Editing Enabled" : "Live Editing Disabled"}
@@ -77,7 +77,7 @@ function CodeEditorPanel({
         </div>
       </div>
 
-      <div className="flex-1 overflow-hidden relative border-b border-slate-200">
+      <div className="flex-1 overflow-hidden relative border-b border-line">
         <CollaborativeEditor
           height={"100%"}
           language={LANGUAGE_CONFIG[selectedLanguage].monacoLang}
@@ -91,7 +91,6 @@ function CodeEditorPanel({
           resetKey={resetKey}
           languageKey={selectedLanguage}
           onSharedLanguage={onSharedLanguage}
-          theme="light"
           options={{
             fontSize: 14,
             fontFamily: "'JetBrains Mono', 'Fira Code', Consolas, monospace",

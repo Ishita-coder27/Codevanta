@@ -5,11 +5,12 @@ import {
   getProblemBySlug,
   runCode,
   submitCode,
+  coachCode,
   getUserSubmissions,
   getRecentSubmissions,
 } from "../controllers/problemController.js";
 import { protectRoute } from "../middleware/protectRoute.js";
-import { runLimiter } from "../middleware/rateLimit.js";
+import { coachLimiter, runLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
@@ -21,6 +22,7 @@ router.get("/:slug", getProblemBySlug);
 // Protected routes
 router.post("/:slug/run", protectRoute, runLimiter, runCode);
 router.post("/:slug/submit", protectRoute, runLimiter, submitCode);
+router.post("/:slug/coach", protectRoute, coachLimiter, coachCode);
 router.get("/:slug/submissions", protectRoute, getUserSubmissions);
 
 export default router;

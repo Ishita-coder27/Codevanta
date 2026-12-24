@@ -125,54 +125,54 @@ function ProblemsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold mb-2 text-slate-900">Practice Problems</h1>
-          <p className="text-slate-500 text-lg">
-            Sharpen your skills with our curated collection of coding challenges.
+          <h1 className="text-3xl font-bold mb-2 text-fg">Practice Problems</h1>
+          <p className="text-dim text-lg">
+            Everything in one list. For a guided order, use the interview sheet.
           </p>
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="card p-5 group transition-colors bg-white/80 backdrop-blur-sm border-2 border-slate-200">
-          <div className="text-sm text-slate-500 font-medium mb-1">Total Problems</div>
-          <div className="text-3xl font-bold text-slate-900">{stats.total}</div>
+        <div className="card p-5 group transition-colors bg-surface border-2 border-line">
+          <div className="text-sm text-dim font-medium mb-1">Total Problems</div>
+          <div className="text-3xl font-bold text-fg">{stats.total}</div>
         </div>
 
         <div
           className={`card p-5 group transition-colors cursor-pointer border-2 ${
             filter.difficulty === "Easy"
-              ? "border-green-500 bg-green-50"
-              : "border-transparent hover:border-green-500/30 bg-white"
+              ? "border-good bg-good-soft"
+              : "border-transparent hover:border-good bg-surface"
           }`}
           onClick={() => handleDifficultyFilter("Easy")}
         >
-          <div className="text-sm text-slate-500 font-medium mb-1">Easy</div>
-          <div className="text-3xl font-bold text-green-500">{stats.easy}</div>
+          <div className="text-sm text-dim font-medium mb-1">Easy</div>
+          <div className="text-3xl font-bold text-good">{stats.easy}</div>
         </div>
 
         <div
           className={`card p-5 group transition-colors cursor-pointer border-2 ${
             filter.difficulty === "Medium"
-              ? "border-yellow-500 bg-yellow-50"
-              : "border-transparent hover:border-yellow-500/30 bg-white"
+              ? "border-warn bg-warn-soft"
+              : "border-transparent hover:border-warn bg-surface"
           }`}
           onClick={() => handleDifficultyFilter("Medium")}
         >
-          <div className="text-sm text-slate-500 font-medium mb-1">Medium</div>
-          <div className="text-3xl font-bold text-yellow-500">{stats.medium}</div>
+          <div className="text-sm text-dim font-medium mb-1">Medium</div>
+          <div className="text-3xl font-bold text-warn">{stats.medium}</div>
         </div>
 
         <div
           className={`card p-5 group transition-colors cursor-pointer border-2 ${
             filter.difficulty === "Hard"
-              ? "border-red-500 bg-red-50"
-              : "border-transparent hover:border-red-500/30 bg-white"
+              ? "border-bad bg-bad-soft"
+              : "border-transparent hover:border-bad bg-surface"
           }`}
           onClick={() => handleDifficultyFilter("Hard")}
         >
-          <div className="text-sm text-slate-500 font-medium mb-1">Hard</div>
-          <div className="text-3xl font-bold text-red-500">{stats.hard}</div>
+          <div className="text-sm text-dim font-medium mb-1">Hard</div>
+          <div className="text-3xl font-bold text-bad">{stats.hard}</div>
         </div>
       </div>
 
@@ -182,8 +182,8 @@ function ProblemsPage() {
           onClick={() => setFilter({ difficulty: "", tags: "" })}
           className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap shadow-sm ${
             !filter.difficulty && !filter.tags
-              ? "bg-cyan-500 text-white"
-              : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200"
+              ? "bg-accent text-ink"
+              : "bg-surface text-dim hover:text-fg border border-line"
           }`}
         >
           All Problems
@@ -193,16 +193,16 @@ function ProblemsPage() {
       {/* Loading State - Initial Load */}
       {pagination.page === 1 && loading && (
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-cyan-500" />
+          <Loader2 className="size-8 animate-spin text-accent-ink" />
         </div>
       )}
 
       {/* Empty State */}
       {!loading && problems.length === 0 && pagination.page === 1 && (
         <div className="text-center py-12">
-          <Code2 className="size-16 mx-auto text-slate-300 mb-4" />
-          <h3 className="text-xl font-semibold text-slate-900 mb-2">No problems found</h3>
-          <p className="text-slate-500">Try adjusting your filters or check back later.</p>
+          <Code2 className="size-16 mx-auto text-dim mb-4" />
+          <h3 className="text-xl font-semibold text-fg mb-2">No problems found</h3>
+          <p className="text-dim">Try adjusting your filters or check back later.</p>
         </div>
       )}
 
@@ -221,7 +221,7 @@ function ProblemsPage() {
           <button
             onClick={handleLoadMore}
             disabled={loading}
-            className="px-6 py-3 bg-cyan-500 hover:bg-cyan-600 disabled:bg-slate-300 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+            className="px-6 py-3 bg-accent hover:bg-accent disabled:bg-raised text-ink font-medium rounded-lg transition-colors flex items-center gap-2"
           >
             {loading ? (
               <>
@@ -237,7 +237,7 @@ function ProblemsPage() {
 
       {/* Pagination Info */}
       {problems.length > 0 && (
-        <div className="text-center text-sm text-slate-500 mt-6">
+        <div className="text-center text-sm text-dim mt-6">
           Showing {problems.length} of {pagination.total} problems
         </div>
       )}

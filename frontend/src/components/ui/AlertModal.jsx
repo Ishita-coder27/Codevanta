@@ -50,7 +50,7 @@ function AlertModal({
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           {/* Backdrop with blur */}
           <motion.div
-            className="absolute inset-0 bg-black/40 backdrop-blur-md"
+            className="absolute inset-0 bg-black/40"
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -60,7 +60,7 @@ function AlertModal({
 
           {/* Modal Card */}
           <motion.div
-            className="relative w-full max-w-sm bg-white/90 backdrop-blur-xl rounded-2xl border border-white/60 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-sm bg-surface rounded-2xl border border-line shadow-2xl overflow-hidden"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -70,39 +70,39 @@ function AlertModal({
             {/* Close button */}
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-slate-100 transition-colors z-10"
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-raised transition-colors z-10"
               aria-label="Close"
             >
-              <X className="size-4 text-slate-500" />
+              <X className="size-4 text-dim" />
             </button>
 
             {/* Content */}
             <div className="p-6 text-center">
               {/* Icon */}
               <div className="flex justify-center mb-4">
-                <div className="size-14 rounded-full bg-red-50 flex items-center justify-center">
-                  <AlertCircle className="size-7 text-red-500" />
+                <div className="size-14 rounded-full bg-bad-soft flex items-center justify-center">
+                  <AlertCircle className="size-7 text-bad" />
                 </div>
               </div>
 
               {/* Title */}
-              <h3 className="text-lg font-bold text-slate-900 mb-2">
+              <h3 className="text-lg font-bold text-fg mb-2">
                 {title}
               </h3>
 
               {/* Message */}
               {message && (
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-dim leading-relaxed">
                   {message}
                 </p>
               )}
             </div>
 
             {/* Action Button */}
-            <div className="border-t border-slate-200">
+            <div className="border-t border-line">
               <button
                 onClick={onClose}
-                className="w-full px-6 py-3.5 text-center font-semibold text-white bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 hover:from-cyan-600 hover:to-emerald-600 transition-all"
+                className="w-full px-6 py-3.5 text-center font-semibold text-ink bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent transition-all"
               >
                 {buttonText}
               </button>

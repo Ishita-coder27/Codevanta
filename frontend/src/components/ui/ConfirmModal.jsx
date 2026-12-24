@@ -56,7 +56,7 @@ function ConfirmModal({
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           {/* Backdrop with blur */}
           <motion.div
-            className="absolute inset-0 bg-black/40 backdrop-blur-md"
+            className="absolute inset-0 bg-black/40"
             onClick={onCancel}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -66,7 +66,7 @@ function ConfirmModal({
 
           {/* Modal Card */}
           <motion.div
-            className="relative w-full max-w-sm bg-white/90 backdrop-blur-xl rounded-2xl border border-white/60 shadow-2xl overflow-hidden"
+            className="relative w-full max-w-sm bg-surface rounded-2xl border border-line shadow-2xl overflow-hidden"
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -76,38 +76,38 @@ function ConfirmModal({
             {/* Close button */}
             <button
               onClick={onCancel}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-slate-100 transition-colors z-10"
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-raised transition-colors z-10"
               aria-label="Close"
             >
-              <X className="size-4 text-slate-500" />
+              <X className="size-4 text-dim" />
             </button>
 
             {/* Content */}
             <div className="p-6 text-center">
               {/* Title */}
-              <h3 className="text-lg font-bold text-slate-900 mb-2 pr-6">
+              <h3 className="text-lg font-bold text-fg mb-2 pr-6">
                 {title}
               </h3>
 
               {/* Description */}
               {description && (
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-dim leading-relaxed">
                   {description}
                 </p>
               )}
             </div>
 
             {/* Action Buttons - Instagram style vertical stack */}
-            <div className="border-t border-slate-200">
+            <div className="border-t border-line">
               {/* Confirm Button */}
               <button
                 onClick={() => {
                   onConfirm?.();
                 }}
-                className={`w-full px-6 py-3.5 text-center font-semibold transition-colors border-b border-slate-200 ${
+                className={`w-full px-6 py-3.5 text-center font-semibold transition-colors border-b border-line ${
                   variant === "danger"
-                    ? "text-red-600 hover:bg-red-50"
-                    : "text-cyan-600 hover:bg-cyan-50"
+                    ? "text-bad hover:bg-bad-soft"
+                    : "text-accent-ink hover:bg-accent-soft"
                 }`}
               >
                 {confirmText}
@@ -116,7 +116,7 @@ function ConfirmModal({
               {/* Cancel Button */}
               <button
                 onClick={onCancel}
-                className="w-full px-6 py-3.5 text-center font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="w-full px-6 py-3.5 text-center font-medium text-fg hover:bg-page transition-colors"
               >
                 {cancelText}
               </button>

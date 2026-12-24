@@ -1,6 +1,11 @@
 import Problem from "../models/Problem.js";
 import Submission from "../models/Submission.js";
+import User from "../models/User.js";
 import { executeWithWrapper, RunnerUnavailable } from "../lib/codeExecutor.js";
+import { askCoach, coachEnabled } from "../lib/coach.js";
+import { recordSolved } from "../lib/acadenceSso.js";
+
+const MAX_PAGE_SIZE = 100;
 
 const MAX_CODE_LENGTH = 50000;
 
@@ -73,15 +78,21 @@ export const getProblemsStats = async (req, res) => {
  */
 export const getProblems = async (req, res) => {
   try {
-    const { difficulty, tags, page = 1, limit = 20 } = req.query;
+    const { difficulty, tags, title } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, parseInt(req.query.limit) || 20));
 
     const filter = {};
 
-    if (difficulty) {
+    if (typeof title === "string" && title) {
+      filter.title = title;
+    }
+
+    if (typeof difficulty === "string" && difficulty) {
       filter.difficulty = difficulty;
     }
 
-    if (tags) {
+    if (typeof tags === "string" && tags) {
       filter.tags = { $in: tags.split(",") };
     }
 
@@ -89,9 +100,9 @@ export const getProblems = async (req, res) => {
 
     const problems = await Problem.find(filter)
       .select("slug title difficulty tags acceptanceRate totalSubmissions")
-      .sort({ createdAt: -1 })
+      .sort({ sheetOrder: 1, createdAt: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(limit);
 
     const total = await Problem.countDocuments(filter);
 
@@ -99,8 +110,8 @@ export const getProblems = async (req, res) => {
       success: true,
       problems,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
         totalPages: Math.ceil(total / limit),
       },
@@ -133,6 +144,7 @@ export const getProblemBySlug = async (req, res) => {
 
     // Don't send hidden test cases to frontend
     const problemData = problem.toObject();
+    problemData.testCount = problemData.testCases.length;
     problemData.testCases = problemData.testCases
       .filter((tc) => !tc.hidden)
       .map((tc) => ({
@@ -197,7 +209,8 @@ export const runCode = async (req, res) => {
       language,
       code,
       problem.functionSignature,
-      visibleTestCases
+      visibleTestCases,
+      problem.anyOrder
     );
 
     res.json({
@@ -251,7 +264,8 @@ export const submitCode = async (req, res) => {
       language,
       code,
       problem.functionSignature,
-      problem.testCases
+      problem.testCases,
+      problem.anyOrder
     );
 
     // Update problem stats in one step, so submissions at the same moment all count
@@ -265,6 +279,13 @@ export const submitCode = async (req, res) => {
       },
       { $set: { acceptanceRate: { $multiply: [{ $divide: ["$totalAccepted", "$totalSubmissions"] }, 100] } } },
     ]);
+
+    // Points only count the first time someone solves a problem.
+    let acadencePoints = 0;
+    if (accepted && !(await Submission.exists({ userId, problemSlug: slug, status: "Accepted" }))) {
+      const owner = await User.findById(userId).select("+acadenceToken").lean();
+      acadencePoints = await recordSolved(owner?.acadenceToken, slug, req.headers["x-timezone-offset"]);
+    }
 
     // Save submission if user is authenticated
     if (userId) {
@@ -284,6 +305,7 @@ export const submitCode = async (req, res) => {
 
     res.json({
       success: true,
+      acadencePoints,
       status: result.status,
       passedCount: result.passedCount,
       totalCount: result.totalCount,
@@ -371,5 +393,26 @@ export const getRecentSubmissions = async (req, res) => {
       success: false,
       message: "Failed to fetch submissions",
     });
+  }
+};
+
+/**
+ * POST /api/problems/:slug/coach
+ * A hint while solving, or a review once the solution was accepted
+ */
+export const coachCode = async (req, res) => {
+  try {
+    const { code, language } = req.body;
+    const kind = req.body.kind === "review" ? "review" : "hint";
+    const invalid = checkCode(code, language);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+    if (!coachEnabled()) return res.status(503).json({ success: false, message: "Hints aren't set up on this server yet" });
+
+    const problem = await Problem.findOne({ slug: String(req.params.slug) }).select("title description").lean();
+    if (!problem) return res.status(404).json({ success: false, message: "Problem not found" });
+    res.json({ success: true, kind, text: await askCoach(kind, { problem, language, code }) });
+  } catch (error) {
+    console.error("Error in coachCode:", error.message);
+    res.status(502).json({ success: false, message: "The coach isn't answering right now. Please try again in a minute." });
   }
 };

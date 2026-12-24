@@ -4,6 +4,7 @@ import Editor from "@monaco-editor/react";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
 import { MonacoBinding } from "y-monaco";
+import { useSuiteTheme } from "../hooks/useSuiteTheme";
 import { forkFromShared, mergeIntoShared } from "../lib/soloModeSync";
 import "./collaborative-cursor.css";
 
@@ -34,6 +35,7 @@ const CollaborativeEditor = ({
   ...editorProps
 }) => {
   const { getToken } = useAuth();
+  const theme = useSuiteTheme();
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
   const providerRef = useRef(null);
@@ -351,7 +353,6 @@ const CollaborativeEditor = ({
         language={language}
         {...editorValueProps}
         onMount={handleEditorDidMount}
-        theme="vs-dark"
         options={{
           minimap: { enabled: false },
           fontSize: 14,
@@ -361,6 +362,7 @@ const CollaborativeEditor = ({
           ...editorProps.options,
         }}
         {...editorProps}
+        theme={theme === "dark" ? "vs-dark" : "light"}
       />
     </div>
   );

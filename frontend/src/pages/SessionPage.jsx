@@ -91,13 +91,9 @@ function SessionPage() {
       
       try {
         setLoadingProblem(true);
-        // Fetch limited set of problems to find the one by title
-        const response = await axiosInstance.get("/problems", {
-          params: { limit: 50, page: 1 }
-        });
-        const problems = response.data.problems || [];
-        const problem = problems.find((p) => p.title === session.problem);
-        
+        const response = await axiosInstance.get("/problems", { params: { title: session.problem, limit: 1 } });
+        const problem = response.data.problems?.[0];
+
         if (problem) {
           // Fetch full problem details
           const detailResponse = await axiosInstance.get(`/problems/${problem.slug}`);
@@ -245,14 +241,14 @@ function SessionPage() {
 
   if (loadingSession) {
     return (
-        <div className="h-screen flex items-center justify-center bg-slate-50 text-slate-900">
-            <Loader2Icon className="size-12 animate-spin text-orange-500" />
+        <div className="h-screen flex items-center justify-center bg-page text-fg">
+            <Loader2Icon className="size-12 animate-spin text-accent-ink" />
         </div>
     )
   }
 
   return (
-    <div className="h-screen flex flex-col bg-slate-50 text-slate-900 overflow-hidden">
+    <div className="h-screen flex flex-col bg-page text-fg overflow-hidden">
         <PageHeader
           title={session?.problem || "Loading..."}
           subtitle={`Host: ${session?.host?.name || "Loading..."}`}
@@ -274,17 +270,17 @@ function SessionPage() {
           <Panel defaultSize={65} minSize={40}>
             <PanelGroup direction="vertical">
               {/* PROBLEM DESC & SUBMISSIONS TABS */}
-              <Panel defaultSize={40} minSize={20} className="bg-white">
+              <Panel defaultSize={40} minSize={20} className="bg-surface">
                 <div className="h-full flex flex-col">
                   {/* Tabs */}
-                  <div className="border-b border-slate-200 bg-slate-50 px-4">
+                  <div className="border-b border-line bg-page px-4">
                     <div className="flex gap-1">
                       <button
                         onClick={() => setActiveTab("description")}
                         className={`px-4 py-3 text-sm font-medium transition-colors relative ${
                           activeTab === "description"
-                            ? "text-slate-900 bg-white border-t border-x border-slate-200 rounded-t"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "text-fg bg-surface border-t border-x border-line rounded-t"
+                            : "text-dim hover:text-fg"
                         }`}
                       >
                         Description
@@ -293,8 +289,8 @@ function SessionPage() {
                         onClick={() => setActiveTab("submissions")}
                         className={`px-4 py-3 text-sm font-medium transition-colors relative ${
                           activeTab === "submissions"
-                            ? "text-slate-900 bg-white border-t border-x border-slate-200 rounded-t"
-                            : "text-slate-600 hover:text-slate-900"
+                            ? "text-fg bg-surface border-t border-x border-line rounded-t"
+                            : "text-dim hover:text-fg"
                         }`}
                       >
                         Submissions ({submissions.length})
@@ -308,7 +304,7 @@ function SessionPage() {
                       <div className="h-full">
                         {loadingProblem ? (
                           <div className="flex items-center justify-center h-full">
-                            <Loader2Icon className="size-8 animate-spin text-orange-500" />
+                            <Loader2Icon className="size-8 animate-spin text-accent-ink" />
                           </div>
                         ) : problemData ? (
                           <ProblemDescription 
@@ -319,7 +315,7 @@ function SessionPage() {
                             isSessionMode={true}
                           />
                         ) : (
-                          <div className="flex items-center justify-center h-full text-slate-400">
+                          <div className="flex items-center justify-center h-full text-dim">
                             Problem data not found
                           </div>
                         )}
@@ -328,7 +324,7 @@ function SessionPage() {
 
                     {activeTab === "submissions" && (
                       <div className="p-4">
-                        <h3 className="text-lg font-bold text-slate-900 mb-4">Your Submissions</h3>
+                        <h3 className="text-lg font-bold text-fg mb-4">Your Submissions</h3>
                         <SubmissionsPanel 
                           submissions={submissions} 
                           isLoading={loadingSubmissions} 
@@ -339,7 +335,7 @@ function SessionPage() {
                 </div>
               </Panel>
 
-              <PanelResizeHandle className="h-1.5 bg-slate-200 hover:bg-orange-400 transition-colors cursor-row-resize" />
+              <PanelResizeHandle className="h-1.5 bg-raised hover:bg-accent transition-colors cursor-row-resize" />
 
               <Panel defaultSize={60} minSize={30}>
                 <PanelGroup direction="vertical">
@@ -364,7 +360,7 @@ function SessionPage() {
                     />
                   </Panel>
 
-                  <PanelResizeHandle className="h-1.5 bg-slate-200 hover:bg-orange-400 transition-colors cursor-row-resize" />
+                  <PanelResizeHandle className="h-1.5 bg-raised hover:bg-accent transition-colors cursor-row-resize" />
 
                   <Panel defaultSize={30} minSize={10}>
                     <OutputPanel output={output} isRunning={!!running} />
@@ -374,26 +370,26 @@ function SessionPage() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1.5 bg-slate-200 hover:bg-orange-400 transition-colors cursor-col-resize" />
+          <PanelResizeHandle className="w-1.5 bg-raised hover:bg-accent transition-colors cursor-col-resize" />
 
           {/* RIGHT PANEL - VIDEO CALLS & CHAT */}
-          <Panel defaultSize={35} minSize={20} className="bg-slate-50 border-l border-slate-200">
+          <Panel defaultSize={35} minSize={20} className="bg-page border-l border-line">
             <div className="h-full flex flex-col">
               {isInitializingCall ? (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
-                    <Loader2Icon className="size-10 mx-auto animate-spin text-orange-500 mb-4" />
-                    <p className="text-slate-500">Connecting to secure room...</p>
+                    <Loader2Icon className="size-10 mx-auto animate-spin text-accent-ink mb-4" />
+                    <p className="text-dim">Connecting to secure room...</p>
                   </div>
                 </div>
               ) : !streamClient || !call ? (
                 <div className="flex-1 flex items-center justify-center p-6">
                   <div className="card p-8 text-center max-w-sm">
-                      <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4 mx-auto">
-                        <PhoneOffIcon className="size-8 text-red-500" />
+                      <div className="w-16 h-16 bg-bad-soft rounded-full flex items-center justify-center mb-4 mx-auto">
+                        <PhoneOffIcon className="size-8 text-bad" />
                       </div>
-                      <h2 className="text-xl font-bold mb-2 text-slate-900">Connection Failed</h2>
-                      <p className="text-slate-500 text-sm">Unable to establish a secure connection to the video room.</p>
+                      <h2 className="text-xl font-bold mb-2 text-fg">Connection Failed</h2>
+                      <p className="text-dim text-sm">Unable to establish a secure connection to the video room.</p>
                   </div>
                 </div>
               ) : (

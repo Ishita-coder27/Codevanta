@@ -136,7 +136,7 @@ const MultiFactor = memo(({ value, onChange, onComplete, className }) => {
             {isFocused && (
               <motion.div
                 layoutId="border-glow"
-                className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-400 opacity-50 blur-md"
+                className="absolute inset-0 rounded-xl bg-gradient-to-br from-accent via-accent to-accent opacity-50 blur-md"
                 transition={{
                   type: "spring",
                   stiffness: 300,
@@ -157,15 +157,15 @@ const MultiFactor = memo(({ value, onChange, onComplete, className }) => {
               onPaste={handlePaste}
               className={cn(
                 "relative w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-bold rounded-xl",
-                "bg-white/80 backdrop-blur-sm",
+                "bg-surface",
                 "border-2 transition-all duration-200",
                 "focus:outline-none focus:ring-2 focus:ring-offset-2",
                 "font-mono tracking-wider",
                 isFocused
-                  ? "border-cyan-400 ring-cyan-400/50 shadow-lg shadow-cyan-400/20 scale-105"
+                  ? "border-accent ring-accent shadow-lg scale-105"
                   : isFilled
-                  ? "border-teal-300 shadow-md"
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "border-accent shadow-md"
+                  : "border-line hover:border-line"
               )}
               style={{
                 caretColor: "transparent", // Hide caret for cleaner look

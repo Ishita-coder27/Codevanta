@@ -36,7 +36,7 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
       setLoading(true);
       // Fetch limited set of problems with pagination
       const response = await axiosInstance.get("/problems", {
-        params: { limit: 30, page: 1 }
+        params: { limit: 100, page: 1 }
       });
       const problems = response.data.problems || [];
       setAllProblems(problems);
@@ -133,7 +133,7 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <motion.div 
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" 
+        className="absolute inset-0 bg-raised" 
         onClick={handleClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -142,20 +142,20 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
 
       {/* Modal Content */}
       <motion.div 
-        className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-2xl bg-surface rounded-2xl shadow-2xl overflow-hidden"
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-white">
-          <h3 className="text-2xl font-bold text-slate-900">
+        <div className="flex items-center justify-between p-6 border-b border-line bg-surface">
+          <h3 className="text-2xl font-bold text-fg">
             Create New Session
           </h3>
           <button 
             onClick={handleClose}
-            className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all"
+            className="p-2 rounded-lg text-dim hover:bg-raised hover:text-dim transition-all"
           >
             <X className="size-5" />
           </button>
@@ -168,7 +168,7 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
           >
                 {/* Search Bar */}
                 <div className="space-y-2">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-fg">
                     Search Problems
                   </label>
                   <div className="relative">
@@ -177,24 +177,24 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
                       placeholder="Search by problem name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all shadow-sm"
+                      className="w-full bg-page border border-line text-fg rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent transition-all shadow-sm"
                     />
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-dim" />
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-dim">
                     {searchQuery ? `Found ${displayedProblems.length} problem(s)` : `Showing ${displayedProblems.length} random problems`}
                   </p>
                 </div>
 
                 {/* Problem Selection */}
                 <div className="space-y-3">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Select Challenge <span className="text-red-500">*</span>
+                  <label className="block text-sm font-medium text-fg">
+                    Select Challenge <span className="text-bad">*</span>
                   </label>
 
                   <div className="relative">
                     <select
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3.5 appearance-none focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full bg-page border border-line text-fg rounded-xl px-4 py-3.5 appearance-none focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent transition-all cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                       value={selectedProblem?.title || ""}
                       disabled={loading || displayedProblems.length === 0}
                       onChange={(e) => {
@@ -211,7 +211,7 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
                         </option>
                       ))}
                     </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-dim">
                       <Code2 className="size-5" />
                     </div>
                   </div>
@@ -220,24 +220,24 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
                 {/* Session Summary */}
                 {selectedProblem && (
                   <motion.div 
-                    className="p-4 rounded-xl bg-gradient-to-r from-cyan-50 via-teal-50 to-emerald-50 border border-cyan-100 flex items-start gap-4"
+                    className="p-4 rounded-xl bg-gradient-to-r from-accent via-accent to-accent border border-accent flex items-start gap-4"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                   >
-                    <div className="p-2 bg-white rounded-lg shrink-0 shadow-sm">
-                      <Code2 className="size-5 text-cyan-600" />
+                    <div className="p-2 bg-surface rounded-lg shrink-0 shadow-sm">
+                      <Code2 className="size-5 text-accent-ink" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-cyan-900 text-sm mb-1">Session Summary</h4>
+                      <h4 className="font-semibold text-accent-ink text-sm mb-1">Session Summary</h4>
                       <div className="space-y-1">
-                        <p className="text-sm text-slate-600">
-                          Challenge: <span className="text-slate-900 font-medium">{selectedProblem.title}</span>
+                        <p className="text-sm text-dim">
+                          Challenge: <span className="text-fg font-medium">{selectedProblem.title}</span>
                         </p>
-                        <p className="text-sm text-slate-600">
-                          Difficulty: <span className="text-slate-900 font-medium capitalize">{selectedProblem.difficulty}</span>
+                        <p className="text-sm text-dim">
+                          Difficulty: <span className="text-fg font-medium capitalize">{selectedProblem.difficulty}</span>
                         </p>
-                        <p className="text-sm text-slate-600">
-                          Mode: <span className="text-slate-900 font-medium">1-on-1 Pair Programming</span>
+                        <p className="text-sm text-dim">
+                          Mode: <span className="text-fg font-medium">1-on-1 Pair Programming</span>
                         </p>
                       </div>
                     </div>
@@ -247,9 +247,9 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-3">
+        <div className="p-6 border-t border-line bg-page flex justify-end gap-3">
           <button
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            className="px-5 py-2.5 rounded-lg text-sm font-medium text-dim hover:text-fg hover:bg-raised transition-colors"
             onClick={handleClose}
             disabled={createSessionMutation.isPending}
           >
@@ -257,7 +257,7 @@ function LiveCreateSessionModal({ isOpen, onClose }) {
           </button>
 
           <button
-            className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 hover:from-cyan-600 hover:to-emerald-600 transition-all shadow-lg shadow-cyan-500/30 disabled:opacity-50 disabled:cursor-not-allowed min-w-[140px] flex items-center justify-center gap-2"
+            className="px-6 py-2.5 rounded-xl text-sm font-semibold text-ink bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed min-w-[140px] flex items-center justify-center gap-2"
             onClick={handleCreateSession}
             disabled={createSessionMutation.isPending || !selectedProblem}
           >

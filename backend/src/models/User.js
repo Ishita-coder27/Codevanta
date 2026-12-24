@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    // Problems on the interview sheet to come back to (by slug)
+    starredProblems: [String],
+    // Lets this server count solved problems towards the person's Acadence points
+    acadenceToken: { type: String, select: false },
     preferences: {
       allowRemoteEditing: {
         type: Boolean,

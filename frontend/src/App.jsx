@@ -1,5 +1,5 @@
 import { useUser } from "@clerk/clerk-react";
-import { Navigate, Route, Routes, useNavigate } from "react-router";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useEffect } from "react";
 import HomePage from "./pages/HomePage";
 import { getAuthIntent, getRedirectForIntent } from "./lib/authIntent";
@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import DashboardPage from "./pages/DashboardPage";
 import ProblemPage from "./pages/ProblemPage";
 import ProblemsPage from "./pages/ProblemsPage";
+import SheetPage from "./pages/SheetPage";
 import SessionPage from "./pages/SessionPage";
 import SettingsPage from "./pages/SettingsPage";
 import LiveSessionsPage from "./pages/LiveSessionsPage";
@@ -18,6 +19,7 @@ import AcadenceSignInPage from "./pages/AcadenceSignInPage";
 function App() {
   const { isSignedIn, isLoaded } = useUser();
   const navigate = useNavigate();
+  const workspace = /^\/(problem|session)\//.test(useLocation().pathname);
 
   // Handle post-auth redirect based on intent
   useEffect(() => {
@@ -42,6 +44,7 @@ function App() {
         
         <Route path="/dashboard" element={isSignedIn ? <DashboardPage /> : <Navigate to={"/"} />} />
 
+        <Route path="/sheet" element={isSignedIn ? <SheetPage /> : <Navigate to={"/"} />} />
         <Route path="/problems" element={isSignedIn ? <ProblemsPage /> : <Navigate to={"/"} />} />
         <Route path="/problem/:slug" element={isSignedIn ? <ProblemPage /> : <Navigate to={"/"} />} />
         <Route path="/session/:id" element={isSignedIn ? <SessionPage /> : <Navigate to={"/"} />} />
@@ -52,7 +55,9 @@ function App() {
         <Route path="/recordings" element={isSignedIn ? <RecordingsPage /> : <Navigate to={"/"} />} />
       </Routes>
 
-      <Toaster toastOptions={{ duration: 3000 }} />
+      {/* On the full-screen editors the dock waits below the edge */}
+      <suite-dock key={workspace} app="codevanta" acadence={import.meta.env.VITE_ACADENCE_URL} tucked={workspace ? "" : undefined} />
+      <Toaster toastOptions={{ duration: 3000, style: { background: "var(--s-surface)", color: "var(--s-text)", border: "2px solid var(--s-line)", borderRadius: 16, fontWeight: 600 } }} />
     </>
   );
 }

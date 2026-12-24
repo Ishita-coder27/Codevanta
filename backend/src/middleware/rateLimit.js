@@ -11,6 +11,14 @@ export const runLimiter = rateLimit({
   message: { success: false, message: "You're running code very quickly. Please wait a minute." },
 });
 
+export const coachLimiter = rateLimit({
+  ...base,
+  windowMs: 60 * 60 * 1000,
+  limit: 40,
+  keyGenerator: (req) => String(req.user._id),
+  message: { success: false, message: "You've asked the coach a lot this hour. Please try again later." },
+});
+
 export const signInLimiter = rateLimit({
   ...base,
   windowMs: 15 * 60 * 1000,

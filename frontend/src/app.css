@@ -1,0 +1,56 @@
+/* Codevanta's own layout, on top of the shared look in suite/suite.css */
+body:has(.topbar) { padding-top: 68px; }
+body:has(.shell, .cv-home) { padding-bottom: var(--s-dock-space); }
+.badge { display: inline-block; padding: 3px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; text-transform: capitalize; letter-spacing: 0; border: 0; }
+.badge-success { color: var(--s-good); background: var(--color-good-soft); }
+.badge-warning { color: var(--s-warn); background: var(--color-warn-soft); }
+.badge-error { color: var(--s-bad); background: var(--color-bad-soft); }
+
+.sheet-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 26px; }
+.sheet-head h1 { font-size: clamp(32px, 4.6vw, 50px); }
+.sheet-head p.s-muted { margin: 9px 0 15px; font-size: 17px; }
+.sheet-count { display: grid; justify-items: end; gap: 12px; }
+.sheet-count p { font-size: 62px; } .sheet-count p span { font-size: 25px; color: var(--s-muted); }
+.sheet-filter { padding: 9px 18px; border-radius: 99px; border: 2px solid var(--s-line); background: var(--s-surface); color: var(--s-text); font-weight: 650; cursor: pointer; transition: transform 0.2s var(--s-spring); }
+.sheet-filter:hover { transform: scale(1.06); }
+.sheet-filter.active { border-color: var(--s-accent); background: var(--s-accent); color: var(--s-on-accent); }
+.sheet-topic { border-radius: 22px; background: var(--s-surface); border: 2px solid var(--s-line); }
+.sheet-topic summary { display: grid; grid-template-columns: 1fr minmax(80px, 190px) 52px; align-items: center; gap: 18px; padding: 18px 22px; cursor: pointer; list-style: none; font-weight: 650; }
+.sheet-topic summary::-webkit-details-marker { display: none; }
+.sheet-topic summary .s-display { font-size: 23px; } .sheet-topic summary:hover .s-display { color: var(--s-accent-ink); }
+.sheet-topic summary > :last-child { text-align: right; }
+.sheet-topic ul { padding: 0 12px 12px; }
+.sheet-topic li { display: grid; grid-template-columns: 30px 1fr auto 40px; align-items: center; gap: 14px; padding: 9px 10px; border-radius: 14px; transition: background-color 0.15s; }
+.sheet-topic li:hover { background: var(--s-raised); }
+.sheet-topic li a { font-weight: 600; font-size: 17px; } .sheet-topic li a:hover { color: var(--s-accent-ink); }
+.sheet-topic li.solved a { color: var(--s-muted); }
+.sheet-tick { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 10px; border: 2px solid var(--s-line); font-weight: 800; }
+.solved .sheet-tick { border-color: var(--s-accent); background: var(--s-accent); color: var(--s-on-accent); }
+.sheet-topic li button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--s-muted); cursor: pointer; transition: scale 0.25s var(--s-spring); }
+.sheet-topic li button:hover { scale: 1.25; } .sheet-topic li button.starred svg { fill: var(--app-acadence); color: var(--app-acadence); }
+
+.coach { display: grid; justify-items: start; gap: 12px; margin-top: 14px; }
+.coach-says { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: var(--s-surface); border: 2px solid var(--s-line); line-height: 1.6; animation: s-rise 0.4s var(--s-spring); }
+.coach-says ul { list-style: disc; padding-left: 20px; } .coach-says code { font-family: var(--s-mono); font-size: 0.9em; }
+
+.cv-home { display: grid; gap: 80px; padding-bottom: 40px; }
+.cv-home > header { display: flex; justify-content: space-between; align-items: center; height: 76px; margin-bottom: -50px; }
+.cv-hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 54px; min-height: min(680px, calc(100vh - 190px)); }
+.cv-hero h1 { font-size: clamp(40px, 5.8vw, 72px); } .cv-hero > div:first-child p { max-width: 44ch; margin: 20px 0 28px; font-size: 19px; line-height: 1.6; color: var(--s-muted); }
+.puzzle { padding: 24px; border-radius: 32px; background: var(--s-surface); border: 2px solid var(--s-line); }
+.puzzle-top { display: flex; align-items: center; gap: 18px; font: 700 21px/1.3 var(--s-display); }
+.puzzle pre { margin: 16px 0; padding: 18px; border-radius: 18px; background: var(--s-bg); font: 500 15px/1.75 var(--s-mono); overflow-x: auto; }
+.puzzle mark { padding: 3px 8px; border-radius: 8px; white-space: pre; color: var(--s-on-accent); background: var(--s-accent); }
+.puzzle-options { display: flex; flex-wrap: wrap; gap: 9px; }
+.puzzle-options button { padding: 10px 15px; border: 0; border-radius: 13px; font: 600 14px var(--s-mono); color: var(--s-text); background: var(--s-raised); box-shadow: 0 4px 0 var(--s-line); cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.puzzle-options button:active, .puzzle-options button[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 1px 0 var(--s-line); }
+.puzzle ul { display: grid; gap: 7px; margin-top: 18px; font: 500 14px var(--s-mono); }
+.puzzle li { display: flex; align-items: center; gap: 11px; min-height: 24px; color: var(--s-muted); } .puzzle li code:last-child:not(:nth-child(2)) { margin-left: auto; }
+.puzzle li.ok { color: var(--s-good); animation: s-rise 0.3s var(--s-spring); } .puzzle li.no { color: var(--s-bad); animation: s-wobble 0.25s 2; }
+.puzzle .dot { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: var(--s-line); }
+.cv-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 28px; }
+.cv-parts h2 { margin-bottom: 8px; font: 750 24px/1.15 var(--s-display); } .cv-parts p { line-height: 1.6; color: var(--s-muted); }
+@media (max-width: 860px) {
+  .cv-hero, .sheet-head { grid-template-columns: 1fr; } .sheet-count { justify-items: start; }
+  .sheet-topic summary { grid-template-columns: 1fr 52px; } .sheet-topic summary .s-meter { display: none; }
+}

@@ -78,6 +78,11 @@ const problemSchema = new mongoose.Schema(
     functionSignature: functionSignatureSchema,
     starterCode: starterCodeSchema,
     testCases: [testCaseSchema],
+    // Set when the order of the answer doesn't matter: of the list, or also of the lists inside it
+    anyOrder: { type: String, enum: ["outer", "deep"] },
+    // Place on the interview sheet. Other problems have neither.
+    topic: String,
+    sheetOrder: Number,
     tags: [String],
     acceptanceRate: {
       type: Number,

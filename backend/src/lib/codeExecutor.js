@@ -19,20 +19,29 @@ const HTTP_TIMEOUT_MS = 30000;
 
 export class RunnerUnavailable extends Error {}
 
+const BUSY_WAITS_MS = [1500, 4000]; // the public service limits how fast one server may ask
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function postJson(url, body) {
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
-    });
-    if (response.ok) return await response.json();
-  } catch (error) {
-    throw new RunnerUnavailable(`${new URL(url).host}: ${error.message}`);
+  const { host } = new URL(url);
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+      });
+      if (response.ok) return await response.json();
+    } catch (error) {
+      throw new RunnerUnavailable(`${host}: ${error.message}`);
+    }
+    if (response.status !== 429 || attempt === BUSY_WAITS_MS.length) {
+      throw new RunnerUnavailable(`${host} answered ${response.status}`);
+    }
+    await wait(BUSY_WAITS_MS[attempt]);
   }
-  throw new RunnerUnavailable(`${new URL(url).host} answered ${response.status}`);
 }
 
 /* --------------------------- JavaScript sandbox --------------------------- */
@@ -124,12 +133,12 @@ const FAILURES = {
 };
 
 /** Runs a learner's function against the test cases and gives the verdict. */
-export async function executeWithWrapper(language, userCode, functionSignature, testCases) {
+export async function executeWithWrapper(language, userCode, functionSignature, testCases, anyOrder) {
   // A fresh marker per run, so printed text can't be mistaken for a result.
   const mark = `@@${randomBytes(8).toString("hex")}|`;
   const program = generateProgram(language, userCode, functionSignature, testCases, mark);
   const run = await executeCode(language, program);
-  const results = gradeOutput(run.output || "", testCases, mark);
+  const results = gradeOutput(run.output || "", testCases, mark, anyOrder);
 
   const passedCount = results.filter((r) => r.passed).length;
   const failedTestIndex = results.findIndex((r) => !r.passed);

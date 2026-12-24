@@ -1,5 +1,7 @@
 import { clerkClient } from "@clerk/express";
 import { redeemCode, ssoEnabled } from "../lib/acadenceSso.js";
+import { createFromClerk } from "../middleware/protectRoute.js";
+import User from "../models/User.js";
 
 const TICKET_SECONDS = 60;
 
@@ -52,6 +54,10 @@ export async function acadenceLogin(req, res) {
     }
 
     const user = await findOrCreateClerkUser(person);
+    if (person.token) {
+      if (!(await User.exists({ clerkId: user.id }))) await createFromClerk(user.id);
+      await User.updateOne({ clerkId: user.id }, { acadenceToken: person.token });
+    }
     const { token } = await clerkClient.signInTokens.createSignInToken({
       userId: user.id,
       expiresInSeconds: TICKET_SECONDS,

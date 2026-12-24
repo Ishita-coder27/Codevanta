@@ -4,7 +4,7 @@ import { upsertStreamUser } from "../lib/stream.js";
 
 // Copies a Clerk user into our database the first time we see them. A new person's
 // first page sends several requests at once, so this must be safe to run in parallel.
-const createFromClerk = async (clerkId) => {
+export const createFromClerk = async (clerkId) => {
   const clerkUser = await clerkClient.users.getUser(clerkId);
   const email = clerkUser.emailAddresses?.[0]?.emailAddress;
   if (!email) return null;

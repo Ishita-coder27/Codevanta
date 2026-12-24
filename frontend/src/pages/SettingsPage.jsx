@@ -140,25 +140,25 @@ function SettingsPage() {
     <DashboardLayout>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">
+        <h1 className="text-3xl font-bold text-fg mb-2">
           Settings
         </h1>
-        <p className="text-slate-500 text-lg">Manage your account preferences and profile details</p>
+        <p className="text-dim text-lg">Manage your account preferences and profile details</p>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex gap-2 mb-6 border-b border-slate-200">
+      <div className="flex gap-2 mb-6 border-b border-line">
         <button
           onClick={() => setActiveTab("account")}
           className={`px-6 py-3 font-semibold transition-all relative ${
             activeTab === "account"
-              ? "text-slate-900"
-              : "text-slate-500 hover:text-slate-900"
+              ? "text-fg"
+              : "text-dim hover:text-fg"
           }`}
         >
           Account Settings
           {activeTab === "account" && (
-            <div className="absolute bottom-0 left-0 w-full h-1 bg-cyan-500 rounded-t-full" />
+            <div className="absolute bottom-0 left-0 w-full h-1 bg-accent rounded-t-full" />
           )}
         </button>
       </div>
@@ -169,9 +169,9 @@ function SettingsPage() {
         {activeTab === "account" && (
           <div className="space-y-6">
             {/* Profile Picture */}
-            <div className="card p-6 bg-white shadow-sm">
-              <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
-                <CameraIcon className="size-6 text-cyan-500" />
+            <div className="card p-6 bg-surface shadow-sm">
+              <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-fg">
+                <CameraIcon className="size-6 text-accent-ink" />
                 Profile Picture
               </h3>
                 <div className="flex items-center gap-8">
@@ -179,7 +179,7 @@ function SettingsPage() {
                     <img
                       src={user?.imageUrl}
                       alt={user?.firstName || "User"}
-                      className="relative size-24 rounded-full border-2 border-white shadow-lg object-cover"
+                      className="relative size-24 rounded-full border-2 border-line shadow-lg object-cover"
                     />
                   </div>
                   <button onClick={handleProfilePictureChange} className="btn-primary">
@@ -189,14 +189,14 @@ function SettingsPage() {
               </div>
 
               {/* Update Name */}
-              <div className="card p-6 bg-white shadow-sm">
-                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
-                  <UserIcon className="size-6 text-cyan-500" />
+              <div className="card p-6 bg-surface shadow-sm">
+                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-fg">
+                  <UserIcon className="size-6 text-accent-ink" />
                   Personal Information
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                     <label className="block text-sm font-medium text-slate-700 mb-2">Display Name</label>
+                     <label className="block text-sm font-medium text-fg mb-2">Display Name</label>
                      <div className="flex gap-3">
                         <input
                           type="text"
@@ -217,14 +217,14 @@ function SettingsPage() {
               </div>
 
               {/* Email Settings */}
-              <div className="card p-6 bg-white shadow-sm">
-                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
-                  <MailIcon className="size-6 text-cyan-500" />
+              <div className="card p-6 bg-surface shadow-sm">
+                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-fg">
+                  <MailIcon className="size-6 text-accent-ink" />
                   Email Preferences
                 </h3>
                 <div className="space-y-6">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">Primary Email</label>
+                        <label className="block text-sm font-medium text-fg mb-2">Primary Email</label>
                         <div className="flex gap-3">
                         <input
                             type="email"
@@ -235,15 +235,15 @@ function SettingsPage() {
                         />
                         <button
                             onClick={handleUpdateEmail}
-                            className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+                            className="px-4 py-2 bg-raised text-fg rounded-lg hover:bg-raised transition-colors font-medium"
                         >
                             Update
                         </button>
                         </div>
                     </div>
                     
-                    <div className="pt-6 border-t border-slate-200">
-                        <label className="block text-sm font-medium text-slate-700 mb-2">Alternate Email</label>
+                    <div className="pt-6 border-t border-line">
+                        <label className="block text-sm font-medium text-fg mb-2">Alternate Email</label>
                         <div className="flex gap-3">
                         <input
                             type="email"
@@ -254,7 +254,7 @@ function SettingsPage() {
                         />
                         <button
                             onClick={handleAddAlternateEmail}
-                            className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+                            className="px-4 py-2 bg-raised text-fg rounded-lg hover:bg-raised transition-colors font-medium"
                         >
                             Add
                         </button>
@@ -264,21 +264,21 @@ function SettingsPage() {
               </div>
 
               {/* Security */}
-              <div className="card p-6 bg-white shadow-sm">
-                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
-                  <LockIcon className="size-6 text-cyan-500" />
+              <div className="card p-6 bg-surface shadow-sm">
+                <h3 className="text-xl font-bold mb-6 flex items-center gap-3 text-fg">
+                  <LockIcon className="size-6 text-accent-ink" />
                   Security
                 </h3>
                 
                 {!showPasswordForm ? (
                    <div className="flex items-center justify-between">
                      <div>
-                       <p className="text-slate-900 font-medium">Password</p>
-                       <p className="text-sm text-slate-500">Last changed 3 months ago</p>
+                       <p className="text-fg font-medium">Password</p>
+                       <p className="text-sm text-dim">Last changed 3 months ago</p>
                      </div>
                      <button
                         onClick={() => setShowPasswordForm(true)}
-                        className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+                        className="px-4 py-2 bg-raised text-fg rounded-lg hover:bg-raised transition-colors font-medium"
                       >
                         Change Password
                       </button>
@@ -286,7 +286,7 @@ function SettingsPage() {
                 ) : (
                   <form onSubmit={handlePasswordChange} className="space-y-6 max-w-md">
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                      <label className="block text-sm font-medium text-fg mb-2">
                         New Password
                       </label>
                       <div className="relative">
@@ -302,7 +302,7 @@ function SettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowNewPassword(!showNewPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-dim hover:text-dim transition-colors"
                         >
                           {showNewPassword ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
                         </button>
@@ -310,7 +310,7 @@ function SettingsPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                      <label className="block text-sm font-medium text-fg mb-2">
                         Confirm Password
                       </label>
                       <div className="relative">
@@ -325,7 +325,7 @@ function SettingsPage() {
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-dim hover:text-dim transition-colors"
                         >
                           {showConfirmPassword ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
                         </button>
@@ -347,7 +347,7 @@ function SettingsPage() {
                           setNewPassword("");
                           setConfirmPassword("");
                         }}
-                        className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium"
+                        className="px-4 py-2 bg-raised text-fg rounded-lg hover:bg-raised transition-colors font-medium"
                       >
                         Cancel
                       </button>
@@ -357,35 +357,35 @@ function SettingsPage() {
               </div>
 
               {/* Danger Zone */}
-              <div className="card p-6 border border-red-200 relative overflow-hidden">
+              <div className="card p-6 border border-bad relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-5">
-                    <AlertTriangleIcon className="size-32 text-red-500" />
+                    <AlertTriangleIcon className="size-32 text-bad" />
                 </div>
                 
-                <p className="mb-6 text-slate-500 max-w-xl">
+                <p className="mb-6 text-dim max-w-xl">
                   Once you delete your account, there is no going back. This action is irreversible and will permanently delete your personal data and session history.
                 </p>
                 {!showDeleteConfirm ? (
                   <button
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="px-6 py-3 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 hover:border-red-300 font-semibold rounded-xl transition-all flex items-center gap-2"
+                    className="px-6 py-3 bg-bad-soft text-bad border border-bad hover:bg-bad-soft hover:border-bad font-semibold rounded-xl transition-all flex items-center gap-2"
                   >
                     <TrashIcon className="size-5" />
                     Delete Account
                   </button>
                 ) : (
-                  <div className="space-y-4 bg-red-50 p-6 rounded-xl border border-red-200">
-                    <p className="text-red-600 font-semibold">Are you absolutely sure you want to delete your account?</p>
+                  <div className="space-y-4 bg-bad-soft p-6 rounded-xl border border-bad">
+                    <p className="text-bad font-semibold">Are you absolutely sure you want to delete your account?</p>
                     <div className="flex gap-3">
                       <button
                         onClick={handleDeleteAccount}
-                        className="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-all shadow-md shadow-red-200"
+                        className="px-6 py-3 bg-danger text-ink font-semibold rounded-xl hover:bg-danger transition-all shadow-md "
                       >
                         Yes, Delete My Account
                       </button>
                       <button
                         onClick={() => setShowDeleteConfirm(false)}
-                        className="px-6 py-3 bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 font-semibold rounded-xl transition-all"
+                        className="px-6 py-3 bg-surface text-fg border border-line hover:bg-page font-semibold rounded-xl transition-all"
                       >
                         Cancel
                       </button>

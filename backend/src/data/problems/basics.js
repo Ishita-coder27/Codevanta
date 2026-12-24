@@ -1,8 +1,5 @@
-import mongoose from "mongoose";
-import Problem from "../models/Problem.js";
-import { ENV } from "../lib/env.js";
-
-const problems = [
+// The first 15 problems, with their starter code written out.
+export const BASICS = [
   {
     slug: "two-sum",
     title: "Two Sum",
@@ -394,27 +391,3 @@ const problems = [
     },
   },
 ];
-
-const seedProblems = async () => {
-  try {
-    await mongoose.connect(ENV.DB_URL);
-    console.log("✅ Connected to MongoDB\n");
-    await Problem.insertMany(problems);
-    console.log(`✨ Successfully seeded ${problems.length} problems!`);
-    console.log("\n" + "=".repeat(60));
-    console.log("📊 Problems Summary:");
-    console.log("=".repeat(60));
-    problems.forEach((p, idx) => {
-      console.log(`${idx + 1}. ${p.title} (${p.difficulty}) - ${p.slug}`);
-    });
-    console.log("=".repeat(60));
-  } catch (error) {
-    console.error("❌ Error seeding problems:", error);
-  } finally {
-    await mongoose.disconnect();
-    console.log("\n👋 Disconnected from MongoDB");
-    process.exit(0);
-  }
-};
-
-seedProblems();

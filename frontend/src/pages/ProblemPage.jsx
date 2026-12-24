@@ -14,17 +14,20 @@ import {
   ChevronRight,
   Code2,
 } from "lucide-react";
-import { getDifficultyBadgeClass } from "../lib/utils";
+import DifficultyBadge from "../components/DifficultyBadge";
+import ProblemText from "../components/ProblemText";
 import Editor from "@monaco-editor/react";
-import { useUser, UserButton } from "@clerk/clerk-react";
+import { UserButton } from "@clerk/clerk-react";
 import SubmissionsPanel from "../components/SubmissionsPanel";
 import RunButtons from "../components/RunButtons";
+import Coach from "../components/Coach";
+import { useSuiteTheme } from "../hooks/useSuiteTheme";
 import { useCodeRunner } from "../hooks/useCodeRunner";
 
 function ProblemPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { user } = useUser();
+  const theme = useSuiteTheme();
 
   const [problem, setProblem] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -89,35 +92,35 @@ function ProblemPage() {
   const getStatusColor = (status) => {
     switch (status) {
       case "Accepted":
-        return "text-green-600 bg-green-50 border-green-200";
+        return "text-good bg-good-soft border-good";
       case "Wrong Answer":
-        return "text-red-600 bg-red-50 border-red-200";
+        return "text-bad bg-bad-soft border-bad";
       case "Time Limit Exceeded":
-        return "text-yellow-600 bg-yellow-50 border-yellow-200";
+        return "text-warn bg-warn-soft border-warn";
       case "Runtime Error":
       case "Compilation Error":
-        return "text-orange-600 bg-orange-50 border-orange-200";
+        return "text-accent-ink bg-accent-soft border-accent";
       default:
-        return "text-slate-600 bg-slate-50 border-slate-200";
+        return "text-dim bg-page border-line";
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-orange-500" />
+      <div className="min-h-screen bg-page flex items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-accent-ink" />
       </div>
     );
   }
 
   if (!problem) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-page flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Problem not found</h2>
+          <h2 className="text-2xl font-bold text-fg mb-2">Problem not found</h2>
           <button
             onClick={() => navigate("/problems")}
-            className="text-orange-600 hover:text-orange-700 font-medium"
+            className="text-accent-ink hover:text-accent-ink font-medium"
           >
             ← Back to problems
           </button>
@@ -127,28 +130,28 @@ function ProblemPage() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-white">
+    <div className="h-screen flex flex-col bg-surface">
       {/* Top Navbar - LeetCode-like */}
-      <div className="h-14 border-b border-slate-200 bg-white flex items-center px-4 justify-between shrink-0">
+      <div className="h-14 border-b border-line bg-surface flex items-center px-4 justify-between shrink-0">
         <div className="flex items-center gap-4">
           {/* Logo/Brand - Clickable */}
           <button
             onClick={() => navigate("/dashboard")}
             className="flex items-center gap-2 hover:opacity-80 transition-opacity group"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
-              <Code2 className="size-5 text-white" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+              <Code2 className="size-5 text-ink" />
             </div>
             
           </button>
 
           {/* Back to Problems Button */}
           <button
-            onClick={() => navigate("/problems")}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            onClick={() => navigate("/sheet")}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-dim hover:text-fg hover:bg-raised rounded-lg transition-colors"
           >
             <ArrowLeft className="size-4" />
-            Problem List
+            Interview sheet
           </button>
         </div>
 
@@ -169,48 +172,42 @@ function ProblemPage() {
         <PanelGroup direction="horizontal" className="h-full">
           {/* Left Panel - Problem Description */}
           <Panel defaultSize={40} minSize={30} maxSize={60}>
-            <div className="h-full flex flex-col bg-white border-r border-slate-200">
+            <div className="h-full flex flex-col bg-surface border-r border-line">
               {/* Problem Title & Difficulty */}
-              <div className="px-5 py-4 border-b border-slate-200">
+              <div className="px-5 py-4 border-b border-line">
                 <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-2xl font-bold text-slate-900">{problem.title}</h1>
-                  <span
-                    className={`px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider border ${getDifficultyBadgeClass(
-                      problem.difficulty
-                    )}`}
-                  >
-                    {problem.difficulty}
-                  </span>
+                  <h1 className="text-2xl font-bold text-fg">{problem.title}</h1>
+                  <DifficultyBadge level={problem.difficulty} />
                 </div>
               </div>
 
               {/* Tabs */}
-              <div className="border-b border-slate-200 bg-slate-50">
+              <div className="border-b border-line bg-page">
                 <div className="flex px-5">
                   <button
                     onClick={() => setActiveTab("description")}
                     className={`px-4 py-3 text-sm font-medium transition-colors relative ${
                       activeTab === "description"
-                        ? "text-slate-900 bg-white"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "text-fg bg-surface"
+                        : "text-dim hover:text-fg"
                     }`}
                   >
                     Description
                     {activeTab === "description" && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />
                     )}
                   </button>
                   <button
                     onClick={() => setActiveTab("submissions")}
                     className={`px-4 py-3 text-sm font-medium transition-colors relative ${
                       activeTab === "submissions"
-                        ? "text-slate-900 bg-white"
-                        : "text-slate-600 hover:text-slate-900"
+                        ? "text-fg bg-surface"
+                        : "text-dim hover:text-fg"
                     }`}
                   >
                     Submissions
                     {activeTab === "submissions" && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />
                     )}
                   </button>
                 </div>
@@ -222,22 +219,19 @@ function ProblemPage() {
                   <div className="prose prose-slate max-w-none">
                     {/* Description */}
                     <div className="mb-6">
-                      <div
-                        className="text-slate-700 leading-relaxed whitespace-pre-wrap"
-                        dangerouslySetInnerHTML={{
-                          __html: problem.description.replace(/`([^`]+)`/g, "<code>$1</code>"),
-                        }}
-                      />
+                      <div className="text-fg leading-relaxed whitespace-pre-wrap">
+                        <ProblemText text={problem.description} />
+                      </div>
                     </div>
 
                     {/* Examples */}
                     {problem.examples && problem.examples.length > 0 && (
                       <div className="mb-6">
-                        <h3 className="text-lg font-bold text-slate-900 mb-3">Examples</h3>
+                        <h3 className="text-lg font-bold text-fg mb-3">Examples</h3>
                         {problem.examples.map((example, idx) => (
                           <div
                             key={idx}
-                            className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg"
+                            className="mb-4 p-4 bg-page border border-line rounded-lg"
                           >
                             <button
                               onClick={() =>
@@ -245,34 +239,34 @@ function ProblemPage() {
                               }
                               className="w-full flex items-center justify-between text-left"
                             >
-                              <span className="font-semibold text-slate-900">
+                              <span className="font-semibold text-fg">
                                 Example {idx + 1}
                               </span>
                               {expandedExample === idx ? (
-                                <ChevronDown className="size-5 text-slate-400" />
+                                <ChevronDown className="size-5 text-dim" />
                               ) : (
-                                <ChevronRight className="size-5 text-slate-400" />
+                                <ChevronRight className="size-5 text-dim" />
                               )}
                             </button>
 
                             {expandedExample === idx && (
                               <div className="mt-3 space-y-2 text-sm">
                                 <div>
-                                  <strong className="text-slate-700">Input:</strong>
-                                  <pre className="mt-1 p-2 bg-white border border-slate-200 rounded text-xs overflow-x-auto">
+                                  <strong className="text-fg">Input:</strong>
+                                  <pre className="mt-1 p-2 bg-surface border border-line rounded text-xs overflow-x-auto">
                                     {example.input}
                                   </pre>
                                 </div>
                                 <div>
-                                  <strong className="text-slate-700">Output:</strong>
-                                  <pre className="mt-1 p-2 bg-white border border-slate-200 rounded text-xs overflow-x-auto">
+                                  <strong className="text-fg">Output:</strong>
+                                  <pre className="mt-1 p-2 bg-surface border border-line rounded text-xs overflow-x-auto">
                                     {example.output}
                                   </pre>
                                 </div>
                                 {example.explanation && (
                                   <div>
-                                    <strong className="text-slate-700">Explanation:</strong>
-                                    <p className="mt-1 text-slate-600">{example.explanation}</p>
+                                    <strong className="text-fg">Explanation:</strong>
+                                    <p className="mt-1 text-dim">{example.explanation}</p>
                                   </div>
                                 )}
                               </div>
@@ -285,10 +279,10 @@ function ProblemPage() {
                     {/* Constraints */}
                     {problem.constraints && problem.constraints.length > 0 && (
                       <div className="mb-6">
-                        <h3 className="text-lg font-bold text-slate-900 mb-3">Constraints</h3>
-                        <ul className="list-disc list-inside space-y-1 text-sm text-slate-700">
+                        <h3 className="text-lg font-bold text-fg mb-3">Constraints</h3>
+                        <ul className="list-disc list-inside space-y-1 text-sm text-fg">
                           {problem.constraints.map((constraint, idx) => (
-                            <li key={idx}>{constraint}</li>
+                            <li key={idx}><ProblemText text={constraint} /></li>
                           ))}
                         </ul>
                       </div>
@@ -298,7 +292,7 @@ function ProblemPage() {
 
                 {activeTab === "submissions" && (
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 mb-4">Your Submissions</h3>
+                    <h3 className="text-lg font-bold text-fg mb-4">Your Submissions</h3>
                     <SubmissionsPanel 
                       submissions={submissions} 
                       isLoading={loadingSubmissions} 
@@ -309,22 +303,22 @@ function ProblemPage() {
             </div>
           </Panel>
 
-          <PanelResizeHandle className="w-2 bg-slate-100 hover:bg-slate-200 transition-colors" />
+          <PanelResizeHandle className="w-2 bg-raised hover:bg-raised transition-colors" />
 
           {/* Right Panel - Code Editor */}
           <Panel defaultSize={60} minSize={40}>
-            <div className="h-full flex flex-col bg-white">
+            <div className="h-full flex flex-col bg-surface">
               {/* Language Selector */}
-              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <div className="px-4 py-3 border-b border-line flex items-center justify-between">
                 <select
                   value={selectedLanguage}
                   onChange={(e) => {
                     setSelectedLanguage(e.target.value);
                     setOutput(null);
                   }}
-                  className="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-900 bg-white hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-3 py-2 border border-line rounded-lg text-sm font-medium text-fg bg-surface hover:border-line focus:outline-none focus:ring-2 focus:ring-accent"
                 >
-                  {Object.entries(LANGUAGE_CONFIG).map(([key, config]) => (
+                  {Object.entries(LANGUAGE_CONFIG).filter(([key]) => problem.starterCode?.[key]).map(([key, config]) => (
                     <option key={key} value={key}>
                       {config.label}
                     </option>
@@ -345,7 +339,7 @@ function ProblemPage() {
                     language={LANGUAGE_CONFIG[selectedLanguage]?.monacoLang}
                     value={code}
                     onChange={(value) => setCode(value || "")}
-                    theme="vs-light"
+                    theme={theme === "dark" ? "vs-dark" : "light"}
                     options={{
                       minimap: { enabled: false },
                       fontSize: 14,
@@ -358,13 +352,16 @@ function ProblemPage() {
                   />
                 </Panel>
                 
-                <PanelResizeHandle className="h-2 bg-slate-200 hover:bg-orange-500 transition-colors cursor-row-resize" />
+                <PanelResizeHandle className="h-2 bg-raised hover:bg-accent transition-colors cursor-row-resize" />
 
                 {/* Test Cases & Output - Resizable */}
                 <Panel defaultSize={30} minSize={15} maxSize={60}>
-                  <div className="h-full border-t border-slate-200 bg-slate-50 overflow-y-auto p-4">
+                  <div className="h-full border-t border-line bg-page overflow-y-auto p-4">
+                    <div className="mb-4">
+                      <Coach key={slug} slug={slug} language={selectedLanguage} code={code} accepted={output?.status === "Accepted" && output.totalCount === problem.testCount} />
+                    </div>
                     {!output && (
-                      <p className="text-sm text-slate-500">
+                      <p className="text-sm text-dim">
                         {running ? "Running your code..." : "Press Run to try the example tests, or Submit to check every test."}
                       </p>
                     )}
@@ -387,8 +384,8 @@ function ProblemPage() {
                         {/* Test Cases Summary */}
                         {output.passedCount !== undefined && (
                           <div className="text-sm">
-                            <span className="font-medium text-slate-900">Test Cases:</span>{" "}
-                            <span className="text-slate-700">
+                            <span className="font-medium text-fg">Test Cases:</span>{" "}
+                            <span className="text-fg">
                               {output.passedCount} / {output.totalCount} passed
                             </span>
                           </div>
@@ -396,9 +393,9 @@ function ProblemPage() {
 
                         {/* Compilation Error or Runtime Error */}
                         {output.errorMessage && (
-                          <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                            <div className="text-xs font-semibold text-red-900 mb-1">Error:</div>
-                            <pre className="text-xs text-red-800 whitespace-pre-wrap font-mono">
+                          <div className="p-3 bg-bad-soft border border-bad rounded-lg">
+                            <div className="text-xs font-semibold text-bad mb-1">Error:</div>
+                            <pre className="text-xs text-bad whitespace-pre-wrap font-mono">
                               {output.errorMessage}
                             </pre>
                           </div>
@@ -407,7 +404,7 @@ function ProblemPage() {
                         {/* Individual Test Case Results */}
                         {output.testCaseResults && output.testCaseResults.length > 0 && (
                           <div className="space-y-2">
-                            <div className="text-sm font-semibold text-slate-900 mb-2">
+                            <div className="text-sm font-semibold text-fg mb-2">
                               Test Case Results:
                             </div>
                             {output.testCaseResults.map((testResult, index) => (
@@ -415,27 +412,27 @@ function ProblemPage() {
                                 key={index}
                                 className={`p-3 rounded-lg border ${
                                   testResult.passed
-                                    ? "bg-green-50 border-green-200"
-                                    : "bg-red-50 border-red-200"
+                                    ? "bg-good-soft border-good"
+                                    : "bg-bad-soft border-bad"
                                 }`}
                               >
                                 <div className="flex items-center gap-2 mb-2">
                                   {testResult.passed ? (
-                                    <Check className="size-4 text-green-600" />
+                                    <Check className="size-4 text-good" />
                                   ) : (
-                                    <X className="size-4 text-red-600" />
+                                    <X className="size-4 text-bad" />
                                   )}
-                                  <span className="text-xs font-semibold text-slate-900">
+                                  <span className="text-xs font-semibold text-fg">
                                     Test Case #{index + 1}
                                   </span>
                                 </div>
                                 
                                 {/* Input */}
                                 <div className="mb-2">
-                                  <div className="text-xs font-semibold text-slate-700 mb-1">
+                                  <div className="text-xs font-semibold text-fg mb-1">
                                     Input:
                                   </div>
-                                  <pre className="text-xs p-2 bg-white border border-slate-200 rounded font-mono">
+                                  <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
                                     {typeof testResult.input === 'object' 
                                       ? JSON.stringify(testResult.input, null, 2) 
                                       : testResult.input}
@@ -444,10 +441,10 @@ function ProblemPage() {
 
                                 {/* Expected Output */}
                                 <div className="mb-2">
-                                  <div className="text-xs font-semibold text-slate-700 mb-1">
+                                  <div className="text-xs font-semibold text-fg mb-1">
                                     Expected:
                                   </div>
-                                  <pre className="text-xs p-2 bg-white border border-slate-200 rounded font-mono">
+                                  <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
                                     {typeof testResult.expected === 'object' 
                                       ? JSON.stringify(testResult.expected, null, 2) 
                                       : testResult.expected}
@@ -457,10 +454,10 @@ function ProblemPage() {
                                 {/* Actual Output (if failed) */}
                                 {!testResult.passed && testResult.actual != null && (
                                   <div>
-                                    <div className="text-xs font-semibold text-slate-700 mb-1">
+                                    <div className="text-xs font-semibold text-fg mb-1">
                                       Your Output:
                                     </div>
-                                    <pre className="text-xs p-2 bg-white border border-slate-200 rounded font-mono">
+                                    <pre className="text-xs p-2 bg-surface border border-line rounded font-mono">
                                       {typeof testResult.actual === 'object' 
                                         ? JSON.stringify(testResult.actual, null, 2) 
                                         : testResult.actual}

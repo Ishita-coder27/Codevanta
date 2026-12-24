@@ -60,6 +60,8 @@ The platform provides a shared code editor with live synchronization, session ma
 * Interview-focused challenges
 * Problem-solving environment
 * Practice-based learning
+* Interview sheet: 75 problems in 12 topics, with progress and stars
+* AI hints that don't give the answer away, and a review of your solution
 
 ###  Learning & Interview Preparation
 

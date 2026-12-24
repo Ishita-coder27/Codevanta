@@ -35,8 +35,8 @@ function LiveSessionsPage() {
       <div className="mb-6 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex-1">
-            <h1 className="text-3xl font-bold mb-2 text-slate-900">Live Sessions</h1>
-            <p className="text-slate-500 text-lg">
+            <h1 className="text-3xl font-bold mb-2 text-fg">Live Sessions</h1>
+            <p className="text-dim text-lg">
               Join active coding sessions and collaborate with other developers in real-time.
             </p>
           </div>
@@ -45,7 +45,7 @@ function LiveSessionsPage() {
           <div className="flex items-center gap-3 flex-shrink-0">
             <button
               onClick={() => setShowJoinModal(true)}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-slate-300 transition-all shadow-sm flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-fg bg-surface hover:bg-page border-2 border-line hover:border-line transition-all shadow-sm flex items-center gap-2"
             >
               <KeyRound className="size-4" />
               <span>Join Session</span>
@@ -53,7 +53,7 @@ function LiveSessionsPage() {
             
             <button
               onClick={() => setShowCreateModal(true)}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-cyan-500 hover:bg-cyan-600 transition-all shadow-lg flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold text-ink bg-accent hover:bg-accent transition-all shadow-lg flex items-center gap-2"
             >
               <Plus className="size-4" />
               <span>Create Session</span>
@@ -63,14 +63,14 @@ function LiveSessionsPage() {
       </div>
 
        {/* Stats Card */}
-       <div className="card p-6 flex items-center justify-between border-l-4 border-l-orange-500 bg-white shadow-sm">
+       <div className="card p-6 flex items-center justify-between border-l-4 border-l-accent bg-surface shadow-sm">
           <div className="flex items-center gap-6">
-            <div className="size-16 rounded-2xl bg-orange-50 flex items-center justify-center text-orange-500">
+            <div className="size-16 rounded-2xl bg-accent-soft flex items-center justify-center text-accent-ink">
               <Zap className="size-8" />
             </div>
             <div>
-              <div className="text-4xl font-bold text-slate-900 mb-1">{activeSessions.length}</div>
-              <div className="text-slate-500 font-medium">Sessions Live Now</div>
+              <div className="text-4xl font-bold text-fg mb-1">{activeSessions.length}</div>
+              <div className="text-dim font-medium">Sessions Live Now</div>
             </div>
           </div>
         </div>
@@ -78,8 +78,8 @@ function LiveSessionsPage() {
         {/* Content */}
         {isLoading ? (
            <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="size-10 animate-spin text-orange-500" />
-            <p className="text-slate-400 animate-pulse">Scanning for sessions...</p>
+            <Loader2 className="size-10 animate-spin text-accent-ink" />
+            <p className="text-dim animate-pulse">Scanning for sessions...</p>
           </div>
         ) : activeSessions.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -100,13 +100,13 @@ function LiveSessionsPage() {
              </div>
           </div>
         ) : (
-          <div className="card p-16 flex flex-col items-center justify-center text-center space-y-6 bg-white">
-            <div className="size-24 rounded-full bg-slate-50 flex items-center justify-center">
-              <Sparkles className="size-12 text-slate-300" />
+          <div className="card p-16 flex flex-col items-center justify-center text-center space-y-6 bg-surface">
+            <div className="size-24 rounded-full bg-page flex items-center justify-center">
+              <Sparkles className="size-12 text-dim" />
             </div>
             <div>
-              <h3 className="text-2xl font-bold mb-2 text-slate-900">No Active Sessions</h3>
-              <p className="text-slate-500 max-w-md mx-auto">
+              <h3 className="text-2xl font-bold mb-2 text-fg">No Active Sessions</h3>
+              <p className="text-dim max-w-md mx-auto">
                 It's quiet right now. Be the first to start a live coding session and invite others!
               </p>
             </div>

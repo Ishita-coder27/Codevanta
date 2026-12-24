@@ -9,7 +9,7 @@ function RunButtons({ running, disabled, onRun, onSubmit }) {
         type="button"
         onClick={onRun}
         disabled={disabled || !!running}
-        className={`${base} bg-white border border-slate-300 text-slate-700 hover:bg-slate-100`}
+        className={`${base} bg-surface border border-line text-fg hover:bg-raised`}
       >
         {running === "run" ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
         {running === "run" ? "Running..." : "Run"}
@@ -18,7 +18,7 @@ function RunButtons({ running, disabled, onRun, onSubmit }) {
         type="button"
         onClick={onSubmit}
         disabled={disabled || !!running}
-        className={`${base} bg-orange-500 text-white hover:bg-orange-600`}
+        className={`${base} bg-accent text-ink hover:bg-accent`}
       >
         {running === "submit" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
         {running === "submit" ? "Submitting..." : "Submit"}

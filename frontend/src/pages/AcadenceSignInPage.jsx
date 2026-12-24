@@ -1,14 +1,14 @@
 import { useClerk, useSignIn, useUser } from "@clerk/clerk-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Loader2 } from "lucide-react";
 import axiosInstance from "../lib/axios";
 
 /** Landing page for people opening Codevanta from Acadence: signs them in and moves on. */
 function AcadenceSignInPage() {
   const navigate = useNavigate();
   const { isLoaded, signIn, setActive } = useSignIn();
-  const { user } = useUser();
+  const { user, isSignedIn } = useUser();
+  const [ready, setReady] = useState(false);
   const { signOut } = useClerk();
   const [error, setError] = useState("");
   const started = useRef(false);
@@ -33,31 +33,28 @@ function AcadenceSignInPage() {
         }
         await setActive({ session: attempt.createdSessionId });
       }
-      navigate("/dashboard", { replace: true });
+      setReady(true);
     };
 
     run().catch((err) =>
       setError(err.response?.data?.message || err.errors?.[0]?.longMessage || err.message)
     );
-  }, [isLoaded, navigate, setActive, signIn, signOut, user]);
+  }, [isLoaded, setActive, signIn, signOut, user]);
+
+  // Move on once Clerk has really switched to the new session.
+  useEffect(() => {
+    if (ready && isSignedIn) navigate("/dashboard", { replace: true });
+  }, [ready, isSignedIn, navigate]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div role="status" className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center">
-        {!error && <Loader2 className="size-8 mx-auto mb-4 animate-spin text-orange-500" />}
-        <h1 className="text-xl font-bold text-slate-900 mb-2">
-          {error ? "Sign-in didn't work" : "Signing you in..."}
-        </h1>
-        <p className="text-sm text-slate-600">
-          {error || "Bringing over your Acadence account. The server can take up to a minute to wake up."}
-        </p>
-        {error && (
-          <Link to="/" className="inline-block mt-5 text-sm font-semibold text-orange-600 hover:text-orange-700">
-            Go to Codevanta
-          </Link>
-        )}
-      </div>
-    </div>
+    <main className="min-h-screen grid place-content-center justify-items-center gap-4 p-6 text-center">
+      <ace-buddy mood={error ? "sad" : "think"} style={{ "--size": "150px" }} aria-hidden="true" />
+      <h1 className="s-display text-4xl" role="status">{error ? "Sign-in didn't work" : "Signing you in..."}</h1>
+      <p className="s-muted max-w-md">
+        {error || "Bringing over your Acadence account. The server can take up to a minute to wake up."}
+      </p>
+      {error && <Link to="/" className="s-btn quiet small">Go to Codevanta</Link>}
+    </main>
   );
 }
 

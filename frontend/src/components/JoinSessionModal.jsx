@@ -88,7 +88,7 @@ function JoinSessionModal({ isOpen, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <motion.div 
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" 
+        className="absolute inset-0 bg-raised" 
         onClick={handleClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -97,27 +97,27 @@ function JoinSessionModal({ isOpen, onClose }) {
 
       {/* Modal Content */}
       <motion.div 
-        className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden"
+        className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden"
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-slate-100">
-          <h3 className="text-2xl font-bold text-slate-900">
+        <div className="flex items-center justify-between p-6 border-b border-line bg-gradient-to-r from-accent to-accent">
+          <h3 className="text-2xl font-bold text-fg">
             Join Session
           </h3>
           <button 
             onClick={handleClose}
-            className="p-2 rounded-lg text-slate-400 hover:bg-white hover:text-slate-600 transition-all"
+            className="p-2 rounded-lg text-dim hover:bg-surface hover:text-dim transition-all"
           >
             <X className="size-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-slate-200 bg-slate-50">
+        <div className="flex border-b border-line bg-page">
           <button
             onClick={() => {
               setActiveTab("code");
@@ -125,8 +125,8 @@ function JoinSessionModal({ isOpen, onClose }) {
             }}
             className={`flex-1 px-6 py-4 text-sm font-semibold transition-all relative ${
               activeTab === "code"
-                ? "text-cyan-600"
-                : "text-slate-500 hover:text-slate-700"
+                ? "text-accent-ink"
+                : "text-dim hover:text-fg"
             }`}
           >
             <div className="flex items-center justify-center gap-2">
@@ -136,7 +136,7 @@ function JoinSessionModal({ isOpen, onClose }) {
             {activeTab === "code" && (
               <motion.div 
                 layoutId="activeTab"
-                className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-cyan-500 to-teal-500"
+                className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-accent to-accent"
                 transition={{ type: "spring", damping: 30, stiffness: 300 }}
               />
             )}
@@ -149,8 +149,8 @@ function JoinSessionModal({ isOpen, onClose }) {
             }}
             className={`flex-1 px-6 py-4 text-sm font-semibold transition-all relative ${
               activeTab === "link"
-                ? "text-cyan-600"
-                : "text-slate-500 hover:text-slate-700"
+                ? "text-accent-ink"
+                : "text-dim hover:text-fg"
             }`}
           >
             <div className="flex items-center justify-center gap-2">
@@ -160,7 +160,7 @@ function JoinSessionModal({ isOpen, onClose }) {
             {activeTab === "link" && (
               <motion.div 
                 layoutId="activeTab"
-                className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-cyan-500 to-teal-500"
+                className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-accent to-accent"
                 transition={{ type: "spring", damping: 30, stiffness: 300 }}
               />
             )}
@@ -179,7 +179,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                 className="space-y-6"
               >
                 <div className="text-center space-y-2">
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-dim">
                     Enter the 6-character code shared by the host
                   </p>
                 </div>
@@ -205,7 +205,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600 text-center"
+                    className="p-3 rounded-lg bg-bad-soft border border-bad text-sm text-bad text-center"
                   >
                     {error}
                   </motion.div>
@@ -215,7 +215,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                 <button
                   onClick={() => handleJoinByCode(joinCode)}
                   disabled={joinCode.length !== 6 || isJoining}
-                  className="w-full px-6 py-3 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 hover:from-cyan-600 hover:to-emerald-600 transition-all shadow-lg shadow-cyan-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
+                  className="w-full px-6 py-3 rounded-xl text-base font-semibold text-ink bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
                 >
                   {isJoining ? (
                     <>
@@ -239,7 +239,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                 className="space-y-6"
               >
                 <div className="text-center space-y-2">
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-dim">
                     Paste the invite link shared by the host
                   </p>
                 </div>
@@ -255,9 +255,9 @@ function JoinSessionModal({ isOpen, onClose }) {
                         setJoinLink(e.target.value);
                         setError("");
                       }}
-                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 transition-all shadow-sm"
+                      className="w-full bg-page border border-line text-fg rounded-xl px-4 py-3 pl-11 focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent transition-all shadow-sm"
                     />
-                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
+                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-dim" />
                   </div>
                 </div>
 
@@ -266,7 +266,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600 text-center"
+                    className="p-3 rounded-lg bg-bad-soft border border-bad text-sm text-bad text-center"
                   >
                     {error}
                   </motion.div>
@@ -276,7 +276,7 @@ function JoinSessionModal({ isOpen, onClose }) {
                 <button
                   onClick={handleJoinByLink}
                   disabled={!joinLink.trim() || isJoining}
-                  className="w-full px-6 py-3 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-cyan-500 via-teal-500 to-emerald-500 hover:from-cyan-600 hover:to-emerald-600 transition-all shadow-lg shadow-cyan-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
+                  className="w-full px-6 py-3 rounded-xl text-base font-semibold text-ink bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
                 >
                   {isJoining ? (
                     <>
@@ -297,8 +297,8 @@ function JoinSessionModal({ isOpen, onClose }) {
 
         {/* Info Footer */}
         <div className="px-8 pb-6">
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <p className="text-xs text-slate-600 text-center">
+          <div className="p-4 rounded-xl bg-page border border-line">
+            <p className="text-xs text-dim text-center">
               💡 <span className="font-medium">Tip:</span> You can get the invite code or link from the person hosting the session.
             </p>
           </div>

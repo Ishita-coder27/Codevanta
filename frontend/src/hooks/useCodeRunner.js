@@ -1,6 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import axiosInstance from "../lib/axios";
+import { celebrate } from "../suite/suite";
 
 /**
  * Runs code against a problem's tests.
@@ -20,10 +21,17 @@ export function useCodeRunner(slug, { onSubmitted } = {}) {
     setRunning(action);
     setOutput(null);
     try {
-      const { data } = await axiosInstance.post(`/problems/${slug}/${action}`, { language, code });
+      const { data } = await axiosInstance.post(
+        `/problems/${slug}/${action}`,
+        { language, code },
+        { headers: { "X-Timezone-Offset": new Date().getTimezoneOffset() } }
+      );
       setOutput(data);
       if (action === "submit") {
-        if (data.status === "Accepted") toast.success("All tests passed!");
+        if (data.status === "Accepted") {
+          celebrate();
+          toast.success(data.acadencePoints ? `All tests passed! +${data.acadencePoints} points in Acadence` : "All tests passed!");
+        }
         onSubmitted?.();
       }
     } catch (error) {

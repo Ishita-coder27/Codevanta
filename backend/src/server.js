@@ -15,6 +15,7 @@ import submissionRoutes from "./routes/submissionRoutes.js";
 import recordingRoutes from "./routes/recordingRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import sheetRoutes from "./routes/sheetRoutes.js";
 import { canEditDocument } from "./lib/sessionAccess.js";
 
 const app = express();
@@ -37,6 +38,7 @@ app.use("/api/submissions", submissionRoutes);
 app.use("/api/recordings", recordingRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/sheet", sheetRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({ msg: "api is up and running" });

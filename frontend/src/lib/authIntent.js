@@ -50,7 +50,7 @@ export function getRedirectForIntent(intent) {
     case AUTH_INTENTS.START_CODING:
       return '/dashboard';
     case AUTH_INTENTS.EXPLORE_PROBLEMS:
-      return '/problems';
+      return '/sheet';
     default:
       return '/dashboard';
   }

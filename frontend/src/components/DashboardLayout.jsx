@@ -1,37 +1,40 @@
-import Sidebar from "./Sidebar";
-import ProfileDropdown from "./ProfileDropdown";
-import { useState } from "react";
+import { NavLink, Link, useLocation } from "react-router";
+import { UserButton } from "@clerk/clerk-react";
+import { BookOpen, Clock, LayoutDashboard, ListChecks, Settings, Users, VideoIcon } from "lucide-react";
+
+const MENU = [
+  { to: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { to: "/sheet", label: "Interview sheet", icon: ListChecks },
+  { to: "/problems", label: "All problems", icon: BookOpen },
+  { to: "/sessions/active", label: "Live sessions", icon: Users },
+  { to: "/sessions/history", label: "History", icon: Clock },
+  { to: "/recordings", label: "Recordings", icon: VideoIcon },
+  { to: "/settings", label: "Settings", icon: Settings },
+];
 
 function DashboardLayout({ children }) {
-  const [collapsed, setCollapsed] = useState(false);
-
+  const { pathname } = useLocation();
   return (
-    <div className="flex h-screen overflow-hidden relative">
-      {/* Mesh Gradient Background */}
-      <div className="dashboard-mesh-bg">
-        <div className="dashboard-mesh-glow-1"></div>
-        <div className="dashboard-mesh-glow-2"></div>
-        <div className="dashboard-mesh-noise"></div>
+    <>
+      <header className="topbar">
+        <Link to="/" className="topbar-brand">
+          <img src="/logo.png" alt="" />
+          <span className="s-display">Codevanta</span>
+        </Link>
+        <UserButton />
+      </header>
+      <div className="shell">
+        <nav className="shell-menu" aria-label="Codevanta">
+          {MENU.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to}>
+              <Icon className="size-5" aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <main className="s-page p-6 space-y-8" key={pathname}>{children}</main>
       </div>
-      
-      {/* Sidebar - Fixed Left */}
-      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      
-      {/* Main Content Wrapper */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Profile Dropdown - Top Right */}
-        <div className="absolute top-6 right-6 md:right-8 z-50">
-          <ProfileDropdown />
-        </div>
-        
-        {/* Scrollable Content Area with padding to avoid overlap */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 pt-20 pr-20 md:pr-24">
-          <div className="max-w-7xl mx-auto space-y-8 pb-10">
-            {children}
-          </div>
-        </main>
-      </div>
-    </div>
+    </>
   );
 }
 
