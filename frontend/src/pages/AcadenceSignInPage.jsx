@@ -2,7 +2,6 @@ import { useClerk, useSignIn, useUser } from "@clerk/clerk-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import axiosInstance from "../lib/axios";
-import { whenAwake } from "../suite/whenAwake";
 
 // Pages an Acadence study plan can point at
 const PAGES = ["/sheet", "/problems"];
@@ -29,7 +28,7 @@ function AcadenceSignInPage() {
 
     const run = async () => {
       if (!code) throw new Error("This sign-in link is incomplete.");
-      const { data } = await whenAwake(() => axiosInstance.post("/auth/acadence", { code }));
+      const { data } = await axiosInstance.post("/auth/acadence", { code });
 
       if (user?.id !== data.userId) {
         // Someone else is signed in on this browser: switch accounts first.

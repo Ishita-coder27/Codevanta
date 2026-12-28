@@ -1,10 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { startSuite } from "./suite/suite";
+import { wakeServer } from "./suite/wake";
 import "./suite/suite.css";
 import "./index.css";
 import "./app.css";
 import App from "./App.jsx";
+import axiosInstance from "./lib/axios";
 import { ClerkProvider } from "@clerk/clerk-react";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -18,6 +20,7 @@ if (!PUBLISHABLE_KEY) {
 }
 
 startSuite("codevanta");
+wakeServer(axiosInstance, `${(import.meta.env.VITE_API_URL || "").replace(/\/api\/?$/, "")}/health`);
 
 const queryClient = new QueryClient();
 
