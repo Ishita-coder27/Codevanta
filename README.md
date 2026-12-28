@@ -1,5 +1,18 @@
 # CodeVanta – Real-Time Collaborative Coding Platform
 
+**Live: https://codevanta-five.vercel.app**
+
+Codevanta is one of four apps that share one login. Sign up on [Acadence](https://acadence2-0.vercel.app) and the others open already signed in.
+
+| App | What it does | Live | Code |
+|---|---|---|---|
+| Acadence | Courses, study plans and flashcards made for you | [Open](https://acadence2-0.vercel.app) | [Code](https://github.com/Ishita-coder27/acadence2.0) |
+| **Codevanta** | 75 interview problems and live coding with a friend | [Open](https://codevanta-five.vercel.app) | this repo |
+| Voca AI | Practice interviews with scores and feedback | [Open](https://ai-interviewer-sigma-self.vercel.app) | [Code](https://github.com/Ishita-coder27/ai-interviewer) |
+| Resume Lab | Build a resume and check it against a job | [Open](https://resumeanalyzergit-vlkyxcbk6tkehnc5yf5bcd.streamlit.app) | [Code](https://github.com/Ishita-coder27/Resume_analyzer) |
+
+The servers are on a free plan, so the first visit can take a minute.
+
 A full-stack collaborative coding platform that enables multiple developers to code together in real time, communicate through integrated video calling, solve DSA problems, and manage coding sessions seamlessly.
 
 Designed to replicate modern collaborative development environments while providing features useful for coding interviews, pair programming, mentorship sessions, and technical learning.
