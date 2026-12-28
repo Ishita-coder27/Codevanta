@@ -1,4 +1,5 @@
 import express from "express";
+import { existsSync } from "fs";
 import path from "path";
 import cors from "cors";
 import { serve } from "inngest/express";
@@ -45,13 +46,13 @@ app.get("/health", (req, res) => {
   res.status(200).json({ msg: "api is up and running" });
 });
 
-// make our app ready for deployment
-if (ENV.NODE_ENV === "production") {
-app.use(express.static(path.join(__dirname, "../frontend/dist")));
-
-  app.get("/{*any}", (req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
-  });
+// The site is served from here only if it was built next to the server. Otherwise it has a host of its own.
+const site = path.join(__dirname, "../frontend/dist");
+if (ENV.NODE_ENV === "production" && existsSync(path.join(site, "index.html"))) {
+  app.use(express.static(site));
+  app.get("/{*any}", (req, res) => res.sendFile(path.join(site, "index.html")));
+} else if (ENV.CLIENT_URL) {
+  app.get("/", (req, res) => res.redirect(ENV.CLIENT_URL));
 }
 
 const startServer = async () => {
